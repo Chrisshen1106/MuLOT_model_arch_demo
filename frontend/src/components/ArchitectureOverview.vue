@@ -9,12 +9,8 @@ const props = defineProps({
   stage: { type: String, required: true }, samples: { type: Array, required: true }, images: { type: Object, required: true },
 })
 const { t } = useI18n()
-const hotspot = computed(() => hotspots.find(({ id }) => id === (props.stage === 'batch' ? 'split' : props.stage)))
-const outline = computed(() => {
-  if (!hotspot.value) return ''
-  const { path, x, y, width, height } = hotspot.value
-  return path ?? `M${x} ${y}h${width}v${height}h${-width}Z`
-})
+const hotspot = computed(() => hotspots.find(({ id }) => id === (['affine', 'batch'].includes(props.stage) ? 'split' : props.stage)))
+const outline = computed(() => hotspot.value?.path)
 </script>
 
 <template>
@@ -31,7 +27,9 @@ const outline = computed(() => {
         </mask>
       </defs>
       <image :href="figure.source" :width="figure.width" :height="figure.height" />
+      <rect class="mff-encoder-frame" v-bind="figure.encoderFrame" />
       <ArchitectureInputs :samples="samples" :images="images" />
+      <path :d="figure.inputWire" stroke="#787e74" stroke-width="1.75" />
       <ArchitectureGrca />
       <template v-if="outline">
         <rect :width="figure.width" :height="figure.height" class="overview-dimmer" mask="url(#overview-spotlight)" />

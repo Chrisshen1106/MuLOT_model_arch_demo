@@ -1,14 +1,14 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Maximize2, Minimize2 } from '@lucide/vue'
+import { Maximize2, Minimize2, Pause, Play } from '@lucide/vue'
 import HeatGrid from './HeatGrid.vue'
 import TracePair from './TracePair.vue'
 import { fmt } from '../lesson'
 
 const props = defineProps({
   left: { type: Object, required: true }, right: { type: Object, required: true },
-  pair: { type: Object, required: true },
+  pair: { type: Object, required: true }, animate: Boolean,
 })
 const { t } = useI18n()
 const mode = ref('image')
@@ -16,8 +16,11 @@ const matrixMode = ref('plan')
 const zoom = ref(false)
 const selectedSource = ref(-1)
 const selectedDest = ref(-1)
+const frameIndex = ref(-1)
+const playing = ref(false)
 
-const frame = computed(() => props.pair.frames.at(-1))
+const hasPlayback = computed(() => props.animate && props.pair.frames.length > 1)
+const frame = computed(() => props.pair.frames.at(frameIndex.value))
 const matrix = computed(() => matrixMode.value === 'plan' ? frame.value.plan : props.pair.cost)
 const sourceCell = computed(() => selectedSource.value < 0
   ? Math.floor(frame.value.plan.indexOf(Math.max(...frame.value.plan)) / 32) : selectedSource.value)
@@ -28,6 +31,11 @@ const destCell = computed(() => {
 })
 const activeIndex = computed(() => sourceCell.value * 32 + destCell.value)
 const modes = ['image', 'ink', 'mass']
+
+function togglePlayback() {
+  if (frameIndex.value < 0) frameIndex.value = 0
+  playing.value = !playing.value
+}
 
 function chooseSource(index) {
   selectedSource.value = index
@@ -59,6 +67,18 @@ function patchStyle(side, cell) {
 watch(() => props.pair, () => {
   selectedSource.value = -1
   selectedDest.value = -1
+  frameIndex.value = playing.value ? 0 : -1
+})
+
+onMounted(() => {
+  if (hasPlayback.value && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) togglePlayback()
+})
+watch([frameIndex, playing, () => props.pair], ([current, running], _, onCleanup) => {
+  if (!running || !hasPlayback.value) return
+  const count = props.pair.frames.length
+  const duration = current === count - 1 ? 2200 : 1700
+  const timer = window.setTimeout(() => { frameIndex.value = (current + 1) % count }, duration)
+  onCleanup(() => window.clearTimeout(timer))
 })
 </script>
 
@@ -68,19 +88,25 @@ watch(() => props.pair, () => {
       <div class="segmented" :aria-label="t('image')">
         <button v-for="option in modes" :key="option" type="button" :aria-pressed="mode === option" @click="mode = option">{{ t(option) }}</button>
       </div>
-      <button class="button button-small button-outline" type="button" :aria-pressed="zoom" @click="zoom = !zoom">
-        <Minimize2 v-if="zoom" :size="15" /><Maximize2 v-else :size="15" />{{ t(zoom ? 'zoomOut' : 'zoom') }}
-      </button>
+      <div class="transport-controls">
+        <button v-if="hasPlayback" type="button" class="button button-small button-outline" @click="togglePlayback">
+          <component :is="playing ? Pause : Play" :size="15" aria-hidden="true" />{{ t(playing ? 'pause' : 'play') }}
+        </button>
+        <button class="button button-small button-outline" type="button" :aria-pressed="zoom" @click="zoom = !zoom">
+          <Minimize2 v-if="zoom" :size="15" /><Maximize2 v-else :size="15" />{{ t(zoom ? 'zoomOut' : 'zoom') }}
+        </button>
+      </div>
     </div>
     <p class="cell-prompt">{{ t('lab.pickInk') }}</p>
     <TracePair v-bind="{ left, right, mode, zoom }" :plan="frame.plan" :source="selectedSource"
       :destination="selectedDest" :highlight-source="sourceCell" :highlight-dest="destCell" interactive
+      :continuous="hasPlayback && playing" :paused="hasPlayback && !playing"
       @select="chooseSource" @select-destination="chooseDestination" />
-    <div class="transport-result">
+    <div class="transport-result" :data-step="frame.step">
       <div><strong>{{ t('localDistance') }}</strong><b>{{ fmt(frame.cost) }}</b></div>
       <p>{{ t('detail.transportResult', { step: frame.step }) }}</p>
     </div>
-    <div class="ink-inspector" aria-live="polite">
+    <div class="ink-inspector" :aria-live="playing ? 'off' : 'polite'">
       <dl v-for="(item, i) in [{ side: left, cell: sourceCell }, { side: right, cell: destCell }]" :key="i" class="ink-readout">
         <div><dt>{{ t(i ? 'destinationCell' : 'sourceCell') }}</dt><dd>{{ t('cell', { n: item.cell + 1 }) }}</dd></div>
         <div><dt>{{ t('ink') }}</dt><dd>{{ fmt(item.side.ink[item.cell], 5) }}</dd></div>
@@ -128,3 +154,7 @@ watch(() => props.pair, () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.transport-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+</style>

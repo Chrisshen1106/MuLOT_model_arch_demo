@@ -1,7 +1,7 @@
 export const labZh = {
   dataLooks: '同一個姓名的真跡與仿簽', dataPerClass: '每個書寫者－姓名類別有 20 張真跡和 20 張熟練仿簽。',
   splitByWriter: '依書寫者切分', splitGenuine: '訓練使用其中 15,900 張真跡。25 位測試書寫者的所有姓名都保留作測試。',
-  inspectBatch: '查看每批 48 張怎麼抽', affineStrength: '放大示意倍率', affineActual: '下方是模型實際收到的圖與變換參數。',
+  inspectBatch: '查看每批 48 張怎麼抽', affineStrength: '放大示意倍率',
   vicSmall: '取自真實訓練批次的五個特徵維度和五張簽名。點選欄位查看小例子。',
   vicInv: '同一張簽名的 A、B 視圖應接近。每個維度相減後平方，再平均。',
   vicVar: '固定一個維度，看它在五張不同簽名上的變化。標準差低於 1 才有懲罰。',
@@ -44,7 +44,7 @@ export const labZh = {
 export const labEn = {
   dataLooks: 'Genuine and imitation signatures of the same name', dataPerClass: 'Each writer–name class has 20 genuine and 20 skilled imitation signatures.',
   splitByWriter: 'Split by writer', splitGenuine: 'Training uses 15,900 genuine signatures. All names from the 25 held-out writers stay in the test set.',
-  inspectBatch: 'See how a batch of 48 is sampled', affineStrength: 'Illustration exaggeration', affineActual: 'Below are the actual images and parameters used by the model.',
+  inspectBatch: 'See how a batch of 48 is sampled', affineStrength: 'Illustration exaggeration',
   vicSmall: 'Five feature coordinates and five genuine signatures from the recorded training batch. Select a column to inspect it.',
   vicInv: 'Two views of a single signature should match. Square their difference at each coordinate and average.',
   vicVar: 'Fix one coordinate and see how it varies over five signatures. A standard deviation below 1 incurs a penalty.',

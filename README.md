@@ -2,26 +2,46 @@
 
 首頁以作者版論文 Fig. 1 為入口。點選方塊可查看 HanSig 的真跡、仿簽與書寫者切分，對照仿射視圖，或用三張同名真跡的五個實測投影維度計算 VICReg。Local OT 的外框涵蓋墨跡權重、格點配對和局部距離。
 
-## 在本機開啟
+## 下載並啟動前端
 
-需要 Node.js 22.12 以上。
+操作展示只需啟動前端，運算紀錄已隨專案附上。已經 clone 的話，直接進入專案的 `frontend` 目錄。
 
 ```sh
-cd frontend
+git clone https://github.com/Chrisshen1106/MuLOT_model_arch_demo.git
+cd MuLOT_model_arch_demo/frontend
+```
+
+### 在 hyper90 上啟動
+
+這台主機的 Node.js 和 npm 裝在 `/home/chrisshen8/OSV_Demo_Site/.runtime`，直接使用下面的路徑。新 clone 要先在 `frontend` 安裝依賴。
+
+```sh
+mulot_runtime=/home/chrisshen8/OSV_Demo_Site/.runtime
+PATH="$mulot_runtime/node/bin:$PATH" "$mulot_runtime/node/bin/node" "$mulot_runtime/npm/bin/npm-cli.js" ci
+```
+
+依賴已經安裝後，每次在 `frontend` 執行這行即可啟動。
+
+```sh
+/home/chrisshen8/OSV_Demo_Site/.runtime/node/bin/node ./node_modules/.bin/vite --host 127.0.0.1 --port 5173 --strictPort
+```
+
+### 在其他電腦上啟動
+
+在已安裝 Node.js 22.12 以上及 npm 的電腦上，進入 `frontend` 執行。
+
+```sh
 npm ci
-npm run dev
+npm run dev -- --port 5173 --strictPort
 ```
 
-開啟 Vite 顯示的網址即可。切換語言後，操作介面和解說會一起切換。每個細節視窗下方的「數學公式與實作細節」可以展開。
+保持終端機開啟，在瀏覽器開啟 [http://127.0.0.1:5173](http://127.0.0.1:5173)。如果使用 VS Code Remote SSH，在 **Ports** 面板轉發遠端的 `5173`，再開啟面板顯示的本機網址。
 
-目前工作機的 Node.js 和 npm 不在預設 PATH。在 `frontend` 裡可用已安裝的 Node 直接啟動。
+## 關閉前端
 
-```sh
-export PATH="/home/chrisshen8/OSV_Demo_Site/.runtime/node/bin:$PATH"
-node /home/chrisshen8/OSV_Demo_Site/.runtime/npm/bin/npm-cli.js run dev
-```
+用完後回到啟動前端的終端機，按 **Ctrl+C** 停掉 Vite 並釋放 `5173`。若有在 VS Code 轉發，也可以在 **Ports** 面板移除該 port。下次開啟時，在 `frontend` 目錄重新執行啟動指令即可。
 
-## 運算紀錄與原圖
+## 運算紀錄與簽名圖片
 
 `frontend/public/trace.json` 含 HanSig 批次分組、4×8 墨跡摘要、張量形狀、通道權重、損失、梯度、參數更新量、成本矩陣和傳輸矩陣。公開頁面直接播放這份紀錄，使用 Vue 3、Vue I18n、KaTeX 和 Canvas，部署不需模型權重或 Python 伺服器。
 
@@ -33,22 +53,20 @@ node /home/chrisshen8/OSV_Demo_Site/.runtime/npm/bin/npm-cli.js run dev
 /home/chrisshen8/Thesis/.venv/bin/python scripts/record_trace.py --thesis /home/chrisshen8/Thesis
 ```
 
-錄製也會在 git 忽略的 `frontend/.local/hansig-images.json` 產生原圖圖包。`npm run dev` 和 `npm run preview` 都會自動讀取這份圖包。GitHub Pages 會顯示格點摘要，可在 HanSig、仿射視圖、卷積編碼器、特徵融合或 VICReg 的視窗選「載入本機簽名圖包」，選擇與運算紀錄配對的檔案。匯入的圖包由瀏覽器本機讀取，在同一分頁重新整理後也可以繼續使用。原圖依 [HanSig 資料使用協議](https://github.com/hsinmin/HanSig/blob/main/Agreement) 管理。
+本機開發伺服器會優先顯示 `data/local/signatures/` 裡與當前紀錄配對的真實 HanSig 圖片。若重新錄製，從專案根目錄執行 `python3 scripts/prepare_local_signatures.py`，可由 `frontend/.local/hansig-images.json` 匯出本機圖檔。這兩個位置都由 Git 忽略。 [HanSig 資料使用協議](https://github.com/hsinmin/HanSig/blob/main/Agreement)
+
+供 GitHub Pages 使用的合成簽名圖放在根目錄的 `data/signatures/`，包含 96 張仿射視圖和其餘展示樣本。和程式一起提交後，Vite 會把圖片打包成相對路徑。需要重建示意圖時，可用有安裝 Pillow 的 Python 執行 `scripts/make_demo_signatures.py`。
 
 ## GitHub Pages
 
-在 GitHub 建立空白的公開 repo，例如 `MuLOT_demo`，然後將本專案根目錄推到 `main`。
+從現有 GitHub repo clone 後，在專案根目錄提交程式和簽名圖，再推到 `main`。
 
 ```sh
-cd /home/chrisshen8/MuLOT_demo
-git init -b main
-git add .
+cd /home/chrisshen8/MuLOT_model_arch_demo
+git add .gitignore README.md frontend scripts data/signatures
 git status --short
-git commit -m "Add MuLOT interactive demo"
-git remote add origin https://github.com/YOUR_USERNAME/MuLOT_demo.git
-git push -u origin main
+git commit -m "Update MuLOT interactive demo"
+git push origin main
 ```
 
-將 `YOUR_USERNAME` 換成 GitHub 帳號。若已建立本機 repo 或設定好 `origin`，略過對應步驟。原圖圖包位於 Git 忽略的 `frontend/.local/`。
-
-推送後，在 GitHub repo 的 **Settings → Pages → Build and deployment → Source** 選 **GitHub Actions**。若 Actions 首次推送的任務已失敗，先完成 Pages 設定，再到 **Actions → Deploy MuLOT Studio to GitHub Pages → Run workflow**，選 `main` 執行。部署成功後，**Settings → Pages** 會顯示網址。專案網站的預設網址是 `https://YOUR_USERNAME.github.io/MuLOT_demo/`，後續推送到 `main` 會自動更新。[部署來源](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [自訂工作流程](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+在 GitHub repo 的 **Settings → Pages → Build and deployment → Source** 選 **GitHub Actions**。若首次部署失敗，完成這項設定後可到 **Actions → Deploy MuLOT Studio to GitHub Pages → Run workflow**，選 `main` 重跑。部署成功後，**Settings → Pages** 會顯示網站網址，後續推送到 `main` 會自動更新。 [部署來源](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [自訂工作流程](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)

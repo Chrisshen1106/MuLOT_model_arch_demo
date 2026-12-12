@@ -1,4 +1,5 @@
 frontend/node_modules/
 frontend/dist/
 frontend/.local/
+/data/local/
 __pycache__/

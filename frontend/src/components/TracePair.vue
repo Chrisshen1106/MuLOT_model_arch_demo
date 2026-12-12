@@ -9,7 +9,7 @@ const props = defineProps({
   plan: { type: Array, required: true }, mode: { type: String, default: 'image' },
   source: { type: Number, default: -1 }, destination: { type: Number, default: -1 },
   highlightSource: Number, highlightDest: Number,
-  interactive: Boolean, hero: Boolean, zoom: Boolean,
+  interactive: Boolean, hero: Boolean, zoom: Boolean, continuous: Boolean, paused: Boolean,
 })
 const emit = defineEmits(['select', 'select-destination'])
 const { t } = useI18n()
@@ -106,18 +106,23 @@ function draw(progress = null) {
 
 function replayLinks() {
   cancelAnimationFrame(animation)
-  if (reducedMotion.matches) {
+  animation = undefined
+  if (props.paused || (reducedMotion.matches && !props.continuous)) {
     draw()
     return
   }
+  const duration = props.continuous ? 1550 : 520
   let start
   function tick(time) {
     start ??= time
-    const progress = (time - start) / 520
-    if (progress < 1) {
-      draw(progress)
+    const progress = (time - start) / duration
+    if (props.continuous || progress < 1) {
+      draw(progress % 1)
       animation = requestAnimationFrame(tick)
-    } else draw()
+    } else {
+      animation = undefined
+      draw()
+    }
   }
   animation = requestAnimationFrame(tick)
 }
@@ -142,7 +147,10 @@ onMounted(() => {
   container.querySelectorAll('.pair-tile').forEach(tile => observer.observe(tile))
   fitCanvas()
 })
-watch(() => [props.plan, props.source, props.destination, props.zoom], replayLinks)
+watch(() => [props.plan, props.source, props.destination, props.zoom], () => {
+  if (!props.continuous || animation === undefined) replayLinks()
+})
+watch(() => [props.continuous, props.paused], replayLinks)
 onUnmounted(() => {
   observer.disconnect()
   cancelAnimationFrame(animation)

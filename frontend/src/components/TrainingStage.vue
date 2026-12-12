@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { ArrowDown, ArrowUpRight, PenLine, ShieldCheck } from '@lucide/vue'
 import SignatureTile from './SignatureTile.vue'
 import HeatGrid from './HeatGrid.vue'
-import VectorBars from './VectorBars.vue'
+import ClassifierProjection from './ClassifierProjection.vue'
+import FeatureUpdate from './FeatureUpdate.vue'
 import TransportLab from './TransportLab.vue'
 import EncoderStage from './EncoderStage.vue'
 import FlowLink from './FlowLink.vue'
@@ -119,6 +120,8 @@ watch(() => props.progress, progress => {
   </section>
 
   <div v-else-if="stage === 'identity'" class="visual stack">
+    <ClassifierProjection v-if="head" :head="head" :branches="training.branches[1]"
+      :dimensions="training.branches[2]" :result="identity[head]" />
     <strong>{{ t('arch.prediction') }}</strong>
     <div class="identity-relations" :class="{ 'held-out-identity': heldOutIdentity }">
       <button v-for="(item, index) in identityTrace.identity" :key="item.sample" type="button" class="mini-card"
@@ -172,7 +175,7 @@ watch(() => props.progress, progress => {
         <button type="button" :aria-pressed="localPair === 1" @click="select('localPair', 1)">{{ t(heldOutPairs ? 'imitation' : 'negative') }}</button>
       </div>
     </div>
-    <TransportLab :left="transportSides[0]" :right="transportSides[1]" :pair="pair" />
+    <TransportLab :left="transportSides[0]" :right="transportSides[1]" :pair="pair" animate />
     <p v-if="!heldOutPairs" class="quiet">{{ t('viewAverage') }}</p>
     <div v-if="!heldOutPairs" class="flow-summary"><ShieldCheck :size="20" /><strong>Local OT</strong>
       <code>{{ training.pairs.local_positive_pairs }} + {{ training.pairs.local_negative_pairs }} {{ t('realLocal') }}</code></div>
@@ -206,18 +209,12 @@ watch(() => props.progress, progress => {
           <td>{{ training.loss.gradient[key].toExponential(3) }}</td><td>{{ training.loss.delta[key].toExponential(3) }}</td></tr></tbody>
       </table>
     </div>
-    <div class="grca-signature update-evidence">
+    <div class="update-evidence" :class="{ 'grca-signature': heldOutUpdate }">
       <figure v-if="heldOutUpdate">
         <SignatureTile :src="images[forwardSample.key]" :ink="forwardSample.ink" :label="t('genuine')" />
         <figcaption>{{ t('detail.anchor') }}</figcaption>
       </figure>
-      <div>
-        <strong>{{ t('arch.afterUpdate') }}</strong>
-        <p v-if="heldOutUpdate" class="figure-note">{{ t('detail.updateOnHeldOut') }}</p>
-        <VectorBars :first="updateVector.before" :second="updateVector.after" :label="t('arch.afterUpdate')" />
-        <div class="chart-legend"><span><i />{{ t('arch.before') }}</span><span><i class="olive" />{{ t('arch.after') }}</span></div>
-        <small>{{ t('arch.vectorShift') }} <code>{{ fmt(updateVector.delta) }}</code></small>
-      </div>
+      <FeatureUpdate :vector="updateVector" :held-out="Boolean(heldOutUpdate)" />
     </div>
   </div>
 </template>

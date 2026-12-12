@@ -13,27 +13,40 @@ const branch = ref(0)
 const width = 440
 const height = 320
 const center = [width / 2, height / 2]
-const radius = height / 2 - 31
+const guideRadii = [64, 96, 128]
+const turn = 2 * Math.PI
 const donor = computed(() => props.neighbors.donors[rank.value])
 const points = computed(() => {
   const donors = props.neighbors.donors
-  const maxDistance = Math.max(1e-6, ...donors.map(item => item.distance))
-  return donors.map((item, index) => {
-    const angle = index * 2 * Math.PI / donors.length - Math.PI / 2
-    const length = radius * item.distance / maxDistance
-    return [center[0] + length * Math.cos(angle), center[1] + length * Math.sin(angle)]
+  const distances = donors.map(item => item.distance)
+  const near = Math.min(...distances)
+  const far = Math.max(...distances)
+  const inner = guideRadii[0]
+  const outer = guideRadii.at(-1)
+  const directions = donors.map(({ point: [x, y] }, i) => ({
+    i, angle: (Math.atan2(-y, x) + turn) % turn,
+  })).sort((a, b) => a.angle - b.angle)
+  const minimumGap = Math.min(.43, turn / directions.length)
+  const gapAfter = i => (directions[(i + 1) % directions.length].angle - directions[i].angle + turn) % turn
+  // Open the circle at its largest gap so crowded projected angles can spread out.
+  const seam = directions.reduce((best, _, i) => gapAfter(i) > gapAfter(best) ? i : best, 0) + 1
+  const ordered = [...directions.slice(seam), ...directions.slice(0, seam)]
+  const start = ordered[0].angle
+  let previous = -minimumGap
+  const result = []
+  ordered.forEach(({ i, angle }, index) => {
+    const relative = (angle - start + turn) % turn
+    const limit = turn - (ordered.length - index) * minimumGap
+    previous = Math.min(Math.max(relative, previous + minimumGap), limit)
+    const displayAngle = start + previous
+    const radius = inner + (outer - inner) * (distances[i] - near) / (far - near || 1)
+    result[i] = [center[0] + radius * Math.cos(displayAngle), center[1] + radius * Math.sin(displayAngle)]
   })
+  return result
 })
-const selectedLabel = computed(() => {
-  const [endX, endY] = points.value[rank.value]
-  const dx = endX - center[0], dy = endY - center[1]
-  const x = center[0] + dx * .64, y = center[1] + dy * .64
-  if (Math.abs(dx) < 1) return { x: x + 10, y, 'text-anchor': 'start' }
-  const alignment = Math.abs(dy) < 1 ? 'middle' : dx * dy > 0 ? 'start' : 'end'
-  return { x, y: y - 14, 'text-anchor': alignment }
-})
-const coordinateStats = computed(() => Object.fromEntries(['mean', 'std', 'noise', 'sample']
-  .map(key => [key, donor.value[key][branch.value][0]])))
+const coordinateKeys = ['mean', 'std', 'noise', 'sample']
+const coordinates = computed(() => Array.from({ length: 3 }, (_, index) =>
+  Object.fromEntries(coordinateKeys.map(key => [key, donor.value[key][branch.value][index]]))))
 
 function place([x, y]) {
   return { left: 100 * x / width + '%', top: 100 * y / height + '%' }
@@ -54,15 +67,23 @@ function place([x, y]) {
 
     <div class="neighbor-layout">
       <figure class="neighbor-figure">
+        <figcaption class="neighbor-selected-distance" aria-live="polite">
+          <span>#{{ rank + 1 }} · {{ donor.id }}</span>
+          <span>{{ t('detail.neighbors.squared') }} <strong>{{ fmt(donor.distance) }}</strong></span>
+        </figcaption>
         <div class="neighbor-space" :style="{ aspectRatio: width + ' / ' + height }" role="group" :aria-label="t('detail.neighbors.space')">
           <svg :viewBox="`0 0 ${width} ${height}`" aria-hidden="true">
+            <circle v-for="radius in guideRadii" :key="radius" class="neighbor-guide"
+              :cx="center[0]" :cy="center[1]" :r="radius" />
             <line v-for="([x, y], i) in points" :key="i" class="neighbor-ray" :class="{ current: i === rank }"
               :x1="center[0]" :y1="center[1]" :x2="x" :y2="y" />
-            <text class="neighbor-ray-distance" v-bind="selectedLabel" dominant-baseline="central">{{ fmt(donor.distance) }}</text>
+            <path class="neighbor-anchor-mark" :transform="`translate(${center.join(' ')})`"
+              d="M0 -8 8 0 0 8 -8 0Z" />
           </svg>
-          <span class="neighbor-origin">{{ t('anchor') }}</span>
+          <span class="neighbor-origin" :style="place([center[0], center[1] - 23])">{{ t('anchor') }}</span>
           <button v-for="(item, i) in neighbors.donors" :key="item.id" type="button" class="neighbor-point"
-            :style="place(points[i])" :aria-label="`#${i + 1} ${item.id} · ${t('detail.neighbors.squared')} ${fmt(item.distance)}`"
+            :style="place(points[i])"
+            :aria-label="`#${i + 1} ${item.id} · ${t('detail.neighbors.squared')} ${fmt(item.distance)}`"
             :aria-pressed="rank === i" @click="rank = i">{{ i + 1 }}</button>
         </div>
         <figcaption>{{ t('detail.neighbors.rays') }}</figcaption>
@@ -88,11 +109,19 @@ function place([x, y]) {
           </select>
         </label>
       </div>
-      <dl class="neighbor-statistics" aria-live="polite">
-        <div v-for="(value, key) in coordinateStats" :key="key" :class="{ generated: key === 'sample' }">
-          <dt>{{ t('detail.neighbors.' + key) }}</dt><dd>{{ fmt(value, 5) }}</dd>
-        </div>
-      </dl>
+      <div class="neighbor-coordinates" aria-live="polite">
+        <section v-for="(coordinate, index) in coordinates" :key="index" class="neighbor-coordinate">
+          <h5>{{ t('lab.coordinate', { n: index + 1 }) }}</h5>
+          <div class="neighbor-draw-axis" aria-hidden="true">
+            <span :style="{ left: (coordinate.noise + 2) * 25 + '%' }" />
+          </div>
+          <dl>
+            <div v-for="key in coordinateKeys" :key="key" :class="{ generated: key === 'sample' }">
+              <dt>{{ t('detail.neighbors.' + key) }}</dt><dd>{{ fmt(coordinate[key], 5) }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
       <p class="neighbor-formula">{{ t('detail.neighbors.rule') }} <code>z = μ + 0.15 × σ × ξ</code></p>
     </div>
   </section>

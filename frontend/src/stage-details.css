@@ -168,15 +168,17 @@
 .neighbor-space { position: relative; isolation: isolate; border-radius: 10px; overflow: hidden;
   border: 1px solid #d6e4dc; background: #f3f8f2; }
 .neighbor-space svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.neighbor-ray { stroke: #9cb9a9; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
-.neighbor-ray.current { stroke: #276d52; stroke-width: 2; }
-.neighbor-ray-distance { fill: #235b45; font: 650 16px var(--mono); paint-order: stroke;
-  stroke: #f3f8f2; stroke-width: 3; stroke-linejoin: round; }
+.neighbor-guide { fill: none; stroke: #c9dbcf; stroke-dasharray: 3 4; }
+.neighbor-ray { stroke: #8ba895; stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+.neighbor-ray.current { stroke: #28664d; stroke-width: 2.5; }
+.neighbor-anchor-mark { fill: #b97928; stroke: #fffaec; stroke-width: 2; }
+.neighbor-selected-distance { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.neighbor-selected-distance strong { font: 740 .92rem var(--mono); color: #245c45; }
 .neighbor-point, .neighbor-origin { position: absolute; transform: translate(-50%, -50%); }
-.neighbor-point { display: grid; place-content: center; width: 34px; height: 34px; padding: 0; border-radius: 50%;
+.neighbor-point { display: grid; place-content: center; width: 26px; height: 26px; padding: 0; border-radius: 50%;
   color: #295b49; background: #fcfff9; border: 1px solid #7ca893; font: 740 .8rem var(--mono); }
 .neighbor-point:hover, .neighbor-point[aria-pressed="true"] { z-index: 2; background: #276d52; border-color: #276d52; color: white; }
-.neighbor-origin { left: 50%; top: 50%; padding: 2px 7px; white-space: nowrap; pointer-events: none;
+.neighbor-origin { padding: 1px 5px; white-space: nowrap; pointer-events: none;
   color: #765120; background: #fffaec; border: 1px solid #d3b477; border-radius: 999px; font-size: .75rem; font-weight: 700; }
 .neighbor-ranking { min-width: 0; display: grid; gap: 3px; }
 .neighbor-list-heading { display: flex; justify-content: space-between; gap: 4px; color: #385b4c; font-size: .77rem; }
@@ -193,12 +195,20 @@
 .neighbor-distance { display: flex; align-items: baseline; gap: 5px; color: #385d4d; font-size: .72rem; }
 .neighbor-controls { display: flex; align-items: center; }
 .neighbor-controls > label { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: #365b4b; font-size: .77rem; }
-.neighbor-statistics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.neighbor-statistics > div { min-width: 0; display: grid; gap: 2px; align-content: space-between; padding: 5px 7px;
-  border-radius: 6px; background: #eef3eb; color: #355b4a; }
-.neighbor-statistics dt { font-size: .73rem; }
-.neighbor-statistics dd { margin: 0; font: 720 .82rem var(--mono); }
-.neighbor-statistics .generated { background: #dbeee1; }
+.neighbor-coordinates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.neighbor-coordinate { display: grid; gap: 6px; padding: 7px; min-width: 0; color: #355b4a;
+  border-radius: 6px; background: #eef3eb; }
+.neighbor-coordinate h5 { font-size: .86rem; }
+.neighbor-coordinate dl { display: grid; gap: 2px; margin: 0; }
+.neighbor-coordinate dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  gap: 1px 3px; padding: 2px 4px; }
+.neighbor-coordinate dt { font-size: .73rem; }
+.neighbor-coordinate dd { margin: 0; font: 720 .79rem var(--mono); }
+.neighbor-coordinate .generated { color: #205640; background: #dbeee1; border-radius: 3px; }
+.neighbor-draw-axis { position: relative; margin: 5px 4px; height: 3px; border-radius: 2px; background: #b5cbbd; }
+.neighbor-draw-axis::before { content: ''; position: absolute; inset: -3px 50%; border-left: 1px solid #658674; }
+.neighbor-draw-axis span { position: absolute; top: 50%; width: 9px; height: 9px; border-radius: 50%;
+  background: #28664d; transform: translate(-50%, -50%); }
 .neighbor-formula code { color: #285840; white-space: nowrap; }
 
 @media (max-width: 780px) {
@@ -223,7 +233,8 @@
   .neighbor-heading { grid-template-columns: 1fr; }
   .neighbor-anchor-card { width: min(100%, 175px); grid-template-columns: 48px 1fr; align-items: center; }
   .neighbor-anchor-card .signature-tile { aspect-ratio: 220 / 150; }
-  .neighbor-statistics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .neighbor-coordinates { gap: 4px; }
+  .neighbor-coordinate { padding: 5px; }
   .fusion-calculation { padding: 7px; }
   .fusion-term { padding: 5px 3px; }
   .fusion-term > span { font-size: .71rem; }

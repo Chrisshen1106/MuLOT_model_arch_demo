@@ -12,6 +12,7 @@ const { t } = useI18n()
 const diagram = ref()
 const paperWindow = ref()
 const paused = ref(false)
+const keyboardFocus = ref(false)
 const canPanLeft = ref(false)
 const canPanRight = ref(false)
 const canPan = computed(() => canPanLeft.value || canPanRight.value)
@@ -19,7 +20,7 @@ let observer
 // Each path supplies the visible wire and the corresponding dot motion. Junctions
 // share the same coordinates, and paths terminate at the artwork's arrowheads.
 const routes = [
-  ['backbone', 'M144 372.5H214', 1.5],
+  ['backbone', figure.inputWire, 1.5],
   ['backbone', 'M278 372.5H309', 1.15],
   ['backbone', 'M371 372.5H402', 1.15],
   ['backbone', 'M464 372.5H495', 1.15],
@@ -75,7 +76,7 @@ const oldCorners = [
   ['#f3f3e8', 'M904 227H928.5V250'],
   ['#fbf2dc', 'M904 476H928.5V452'],
   ['#fff', 'M1296 206.5H1313.5V187M1313.5 179V158H1333'],
-  ['#fff', 'M1296 248H1313.5V267M1296 466.5H1313.5V448M1313.5 341V376M1313.5 357.5H1377'],
+  ['#fff', 'M1296 248H1313.5V267M1296 466.5H1313.5V448M1313.5 341V376M1313.5 357.5H1333M1366 357.5H1377M1370 352V363'],
   ['#fff', 'M1395 326.5H1377V377M1377 495H1395M1377 643V663.5H1395'],
   ['#fff', 'M430 581V600H410M258 600H238V611M77 900V920H97'],
   ['#ecf3f3', 'M1009 744H1027.5V763M1009 920H1027.5V901M1027.5 813V850M1027.5 832H1040'],
@@ -124,16 +125,17 @@ onUnmounted(() => observer.disconnect())
     <div class="paper-surface">
       <div id="paper-window" ref="paperWindow" class="paper-window" :tabindex="canPan ? 0 : undefined"
         :aria-describedby="canPan ? 'paper-pan-hint' : undefined" @scroll.passive="updatePanControls">
-        <svg ref="diagram" :viewBox="figure.viewBox" class="paper-diagram" aria-labelledby="figure-label">
+        <svg ref="diagram" :viewBox="figure.viewBox" class="paper-diagram" aria-labelledby="figure-label"
+          :class="{ 'keyboard-focus': keyboardFocus }" @focusin="keyboardFocus = true"
+          @focusout="keyboardFocus = false" @pointermove="keyboardFocus = false">
           <title id="figure-label">{{ t('figure.paper') }}</title>
           <image :href="figure.source" :width="figure.width" :height="figure.height" />
+          <rect class="mff-encoder-frame" v-bind="figure.encoderFrame" aria-hidden="true" />
           <ArchitectureInputs :samples="samples" :images="images" />
           <ArchitectureGrca />
-          <rect x="188" y="365" width="15" height="16" fill="white" aria-hidden="true" />
           <g class="paper-wires" aria-hidden="true">
             <path v-for="[paper, path] in oldCorners" :key="path" class="paper-wire-erase" :d="path" :stroke="paper" />
             <path v-for="([branch, path], index) in routes" :id="'paper-route-' + index" :key="path" :class="branch" :d="path" />
-            <path class="paper-input-tip" d="M207.5 368.2L215 372.5L207.5 376.8Z" />
           </g>
           <g class="paper-motion" aria-hidden="true">
             <g v-for="([branch, path, seconds], index) in routes" :key="path" :class="branch">
@@ -145,12 +147,11 @@ onUnmounted(() => observer.disconnect())
               </circle>
             </g>
           </g>
-          <g v-for="{ id, x, y, width, height, path } in hotspots" :key="id" class="paper-hit" :class="{ 'local-outline': path }"
+          <g v-for="{ id, path } in hotspots" :key="id" class="paper-hit"
             role="button" tabindex="0" :data-stage="id" :aria-label="t('figure.names.' + id)"
             @click="emit('open', id)" @keydown.enter.prevent="emit('open', id)" @keydown.space.prevent="emit('open', id)">
             <title>{{ t('figure.names.' + id) }}</title>
-            <path v-if="path" :d="path" />
-            <rect v-else :x="x" :y="y" :width="width" :height="height" rx="7" />
+            <path :d="path" />
           </g>
         </svg>
       </div>

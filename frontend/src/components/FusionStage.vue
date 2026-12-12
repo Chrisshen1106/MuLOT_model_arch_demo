@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import FeatureCube from './FeatureCube.vue'
 import SignatureTile from './SignatureTile.vue'
 import { fmt } from '../lesson'
+import { deepBranch, inputField } from '../receptive-field'
 
 const props = defineProps({ training: { type: Object, required: true }, source: String })
 const { t } = useI18n()
@@ -30,12 +31,7 @@ const calculations = computed(() => {
     ] },
   ]
 })
-const field = computed(() => ({
-  left: Math.max(0, 12.5 + 8 * cell.value.x - 28.5) / 220 * 100 + '%',
-  top: Math.max(0, 12.5 + 8 * cell.value.y - 28.5) / 150 * 100 + '%',
-  width: (Math.min(220, 41 + 8 * cell.value.x) - Math.max(0, -16 + 8 * cell.value.x)) / 220 * 100 + '%',
-  height: (Math.min(150, 41 + 8 * cell.value.y) - Math.max(0, -16 + 8 * cell.value.y)) / 150 * 100 + '%',
-}))
+const field = computed(() => inputField(cell.value, deepBranch, props.training.layers.conv1.shape))
 </script>
 
 <template>
@@ -43,7 +39,7 @@ const field = computed(() => ({
     <div class="workbench-banner">
       <figure class="mapped-signature">
         <SignatureTile :src="source" :ink="training.batch[0].aInk" :label="t('viewA')" />
-        <i class="receptive-box" :style="field" />
+        <i class="receptive-box" :style="field.style" />
       </figure>
       <div><strong>{{ t('lab.fusionPick') }}</strong>
         <p>{{ t('lab.fusionChannel', { n: feature.channel }) }} · 16 × 25</p>

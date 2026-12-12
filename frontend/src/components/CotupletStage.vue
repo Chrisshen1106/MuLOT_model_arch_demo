@@ -1,15 +1,14 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { Pause, Play, RotateCcw } from '@lucide/vue'
+import { Pause, Play } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { fmt } from '../lesson'
 
 const { t } = useI18n()
 const step = ref(0)
 const playing = ref(false)
-const stepDurations = [4200, 3200, 4600]
-const lastStep = stepDurations.length
-const playbackLabel = computed(() => t(playing.value ? 'pause' : step.value === lastStep ? 'restart' : 'play'))
+const stepDurations = [1500, 1700, 1650, 1900]
+const lastStep = stepDurations.length - 1
 
 // One-branch example from the paper's co-tuplet figure.
 const margin = .3
@@ -41,23 +40,9 @@ const narration = computed(() => t('detail.metric.narration.' + step.value, {
 onMounted(() => { playing.value = !window.matchMedia('(prefers-reduced-motion: reduce)').matches })
 watch([step, playing], ([current, running], _, onCleanup) => {
   if (!running) return
-  if (current === lastStep) {
-    playing.value = false
-    return
-  }
-  const timer = window.setTimeout(() => { step.value += 1 }, stepDurations[current])
+  const timer = window.setTimeout(() => { step.value = (current + 1) % stepDurations.length }, stepDurations[current])
   onCleanup(() => window.clearTimeout(timer))
 })
-
-function chooseStep(index) {
-  step.value = index
-  playing.value = false
-}
-
-function togglePlayback() {
-  if (step.value === lastStep) step.value = 0
-  playing.value = !playing.value
-}
 
 function pointLabel(point, lane) {
   const label = t('detail.metric.' + point.kind) + ' · ' + fmt(point.distance, 2)
@@ -70,18 +55,18 @@ function pointLabel(point, lane) {
 <template>
   <section class="metric-lesson">
     <p>{{ t('detail.metric.intro') }}</p>
-    <div class="metric-demo" :data-step="step">
+    <div class="metric-demo" :data-step="step" :class="{ 'is-paused': !playing }">
       <div class="metric-controls">
         <div class="segmented metric-steps" role="group" :aria-label="t('detail.metric.controls')">
           <button v-for="index in lastStep + 1" :key="index" type="button" :aria-pressed="step === index - 1"
-            @click="chooseStep(index - 1)">{{ t('detail.metric.steps.' + (index - 1)) }}</button>
+            @click="step = index - 1">{{ t('detail.metric.steps.' + (index - 1)) }}</button>
         </div>
-        <button type="button" class="button button-outline button-small metric-play" @click="togglePlayback">
-          <component :is="playing ? Pause : step === lastStep ? RotateCcw : Play" :size="16" aria-hidden="true" />
-          {{ playbackLabel }}
+        <button type="button" class="button button-outline button-small metric-play" @click="playing = !playing">
+          <component :is="playing ? Pause : Play" :size="16" aria-hidden="true" />
+          {{ t(playing ? 'pause' : 'play') }}
         </button>
       </div>
-      <p class="metric-narration" aria-live="polite">{{ narration }}</p>
+      <p class="metric-narration" :aria-live="playing ? 'off' : 'polite'">{{ narration }}</p>
       <figure class="metric-figure">
         <figcaption><strong>{{ t('detail.metric.example') }}</strong><span>{{ t('detail.metric.axis') }}</span></figcaption>
         <div class="metric-chart">
@@ -183,6 +168,7 @@ function pointLabel(point, lane) {
 .metric-lane.positive .metric-arrow { right: 0; left: auto; transform-origin: right; }
 .metric-lane.positive .metric-arrow::before { animation-direction: reverse; }
 .metric-lane.positive .metric-arrow::after { right: auto; left: 0; transform: rotate(-135deg); }
+.is-paused .metric-arrow, .is-paused .metric-arrow::before { animation-play-state: paused; }
 @keyframes show-metric-direction { from { transform: scaleX(.05); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
 @keyframes move-metric-point {
   from { left: 0; opacity: 0; }

@@ -56,7 +56,7 @@ function choose(x, y) {
   emit('select', { x: Math.min(props.columns - 1, Math.max(0, x)), y: Math.min(props.rows - 1, Math.max(0, y)) })
 }
 function point(event) {
-  const box = event.currentTarget.getBoundingClientRect()
+  const box = canvas.value.getBoundingClientRect()
   choose(Math.floor((event.clientX - box.left) / box.width * props.columns),
     Math.floor((event.clientY - box.top) / box.height * props.rows))
 }

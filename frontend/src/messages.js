@@ -8,7 +8,6 @@ const zh = {
   inference: '推論', play: '播放', pause: '暫停', restart: '重播',
   math: '數學公式與實作細節', loading: '正在載入模型圖',
   loadError: '模型圖載入失敗。請重新整理後再試。',
-  invalidPack: '這個圖包與目前的簽名範例不相符。',
   trainCohort: '訓練書寫者', testCohort: '測試書寫者', genuine: '真跡', imitation: '熟練仿簽',
   genuineOnly: '訓練只使用真跡', physicalWriters: '位書寫者', signatures: '張簽名',
   writer: '書寫者', names: '每人姓名', samples: '每個姓名樣本', batchSize: '每批原圖',
@@ -43,7 +42,7 @@ const zh = {
   chooseQuery: '選擇待驗樣本', chooseRef: '選擇參考簽名', refN: '參考 {n}', rawGlobal: '全域距離',
   pairScore: '單一配對分數', normalized: '訓練尺度正規化', decision: '驗證結果', trialScore: '10 組配對平均',
   threshold: '示範門檻', accept: '接受', reject: '拒絕', thresholdNote: '分數越小越相似。拖動教學用門檻，觀察同一組分數如何改變判定。',
-  tableRef: '參考', score: '分數', label: '樣本類型', liveLocal: '本機原圖',
+  tableRef: '參考', score: '分數', label: '樣本類型',
   stages: {
     split: ['HanSig 怎麼切分', '訓練和測試的人要分開', '先分書寫者，再分簽名。同一個人寫過的所有姓名都留在同一邊，測試才是在看模型能否比較從未見過的人。', '這份固定切分用 seed 11，213 位訓練、25 位測試。訓練取 15,900 張真跡，測試才使用仿簽。'],
     batch: ['48 張怎麼來', '組出第一批 48 張簽名', '先取 8 位書寫者，每人取 2 個不同姓名，每個姓名再選 3 張真跡。一次讓模型看到同人同名、同人異名和不同人的差別。', '每張真跡各做兩次 Affine 增強，所以一次有 96 個視圖送進編碼器。'],
@@ -67,7 +66,6 @@ const en = {
   inference: 'Inference', play: 'Play', pause: 'Pause', restart: 'Replay',
   math: 'Math and implementation details', loading: 'Loading the architecture',
   loadError: 'The architecture could not be loaded. Reload to try again.',
-  invalidPack: 'This image pack does not match these signature examples.',
   trainCohort: 'Training writers', testCohort: 'Held-out writers', genuine: 'Genuine', imitation: 'Skilled imitation',
   genuineOnly: 'Genuine signatures only for training', physicalWriters: 'writers', signatures: 'signatures',
   writer: 'Writers', names: 'Names per writer', samples: 'Samples per name', batchSize: 'Source images',
@@ -102,7 +100,7 @@ const en = {
   chooseQuery: 'Choose a query', chooseRef: 'Choose a reference', refN: 'Reference {n}', rawGlobal: 'Global distance',
   pairScore: 'Pair score', normalized: 'Training-scale normalization', decision: 'Verification decision', trialScore: 'Mean of 10 pair scores',
   threshold: 'Demo threshold', accept: 'Accept', reject: 'Reject', thresholdNote: 'Lower scores indicate a closer match. Move the teaching threshold to see how the same scores change the decision.',
-  tableRef: 'Reference', score: 'Score', label: 'Sample type', liveLocal: 'Local scans',
+  tableRef: 'Reference', score: 'Score', label: 'Sample type',
   stages: {
     split: ['HanSig split', 'Keep training and test writers apart', 'Split by physical writer first. All names signed by one person stay together so the test can measure comparison for writers the model has never seen.', 'This fixed split uses seed 11 and holds out 25 of 238 writers. The training partition provides 15,900 genuine signatures. Skilled imitations are used for testing.'],
     batch: ['Build a batch of 48', 'Build the first batch of 48', 'Choose eight writers, two distinct names per writer, and three genuine samples of each name. The batch exposes the model to all three writer–name relationships.', 'Two affine views of each genuine signature give the encoder 96 inputs.'],

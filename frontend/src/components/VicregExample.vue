@@ -3,8 +3,11 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SignatureTile from './SignatureTile.vue'
 import { fmt } from '../lesson'
-const props = defineProps({ training: { type: Object, required: true }, images: { type: Object, required: true }, heldOut: Boolean })
-const { t } = useI18n()
+const props = defineProps({
+  training: { type: Object, required: true }, images: { type: Object, required: true },
+  batchShape: { type: Array, required: true }, signatureNote: { type: String, required: true }, heldOut: Boolean,
+})
+const { t, n } = useI18n()
 const term = ref('inv')
 const sample = ref(0)
 const coordinate = ref(0)
@@ -22,11 +25,19 @@ const variances = computed(() => means.value.map((m,i)=>mean(demo.value.a.map(ro
 const cov = computed(() => means.value.map((mi,i)=>means.value.map((mj,j)=>
   demo.value.a.reduce((s,row)=>s+(row[i]-mi)*(row[j]-mj),0)/(demo.value.a.length-1))))
 const sd = computed(() => Math.sqrt(variances.value[coordinate.value]+.0001))
+const sampleLabel = index => props.heldOut ? t('sample', { n: index + 1 }) : shots.value[index].writer
 function selectTerm(key) { term.value=key; coordinate.value=0; paired.value=1 }
 </script>
 
 <template>
   <section class="visual stack vic-five">
+    <section class="vic-input mini-card">
+      <h3>{{ t('figure.vicregGlobal') }}</h3>
+      <p>{{ t('figure.vicregBatch', { count: batchShape[0], views: batchShape[0] * 2 }) }}</p>
+      <code>{{ batchShape[0] * 2 }} × {{ n(batchShape[2]) }} → {{ batchShape[0] * 2 }} × 256 → {{ batchShape[0] * 2 }} × 128</code>
+      <p>{{ t('lab.intro.vicreg') }}</p>
+    </section>
+    <p class="figure-note">{{ signatureNote }}</p>
     <p>{{ t(heldOut ? 'detail.vicSmall' : 'lab.vicSmall', { count: sampleCount }) }}</p>
     <div class="segmented" :aria-label="t('figure.names.vicreg')">
       <button v-for="[key,label] in terms" :key="key" type="button" :aria-pressed="term === key" @click="selectTerm(key)">{{ t(label) }}</button>
@@ -35,7 +46,7 @@ function selectTerm(key) { term.value=key; coordinate.value=0; paired.value=1 }
       <p>{{ t('lab.vicInv') }}</p>
       <div class="vic-sample-buttons">
         <button v-for="(shot,i) in shots" :key="shot.key" type="button" :aria-pressed="sample===i" @click="sample=i">
-          {{ heldOut ? t('sample', { n: i + 1 }) : shot.writer }}
+          {{ sampleLabel(i) }}
         </button>
       </div>
       <div class="columns evidence-samples">
@@ -57,9 +68,11 @@ function selectTerm(key) { term.value=key; coordinate.value=0; paired.value=1 }
       <div class="responsive-table"><table class="vic-table">
         <thead><tr><th>{{ t('viewA') }}</th><th v-for="(dim,j) in demo.dimensions" :key="dim"><button :aria-pressed="coordinate===j || term==='cov' && paired===j" @click="coordinate=j">d{{ dim }}</button></th></tr></thead>
         <tbody><tr v-for="(row,i) in demo.a" :key="i">
-          <th>
-            <SignatureTile :src="images[shots[i].key+'a']" :ink="shots[i].aInk" />
-            {{ heldOut ? t('sample', { n: i + 1 }) : shots[i].writer }}
+          <th scope="row">
+            <div class="vic-sample">
+              <SignatureTile :src="images[shots[i].key + 'a']" :ink="shots[i].aInk" :label="`${sampleLabel(i)} · ${t('viewA')}`" />
+              <span>{{ sampleLabel(i) }}</span>
+            </div>
           </th>
           <td v-for="(v,j) in row" :key="j" :class="{ 'vic-active': coordinate===j || term==='cov' && paired===j }">{{ fmt(v,4) }}</td>
         </tr></tbody>
@@ -85,3 +98,11 @@ function selectTerm(key) { term.value=key; coordinate.value=0; paired.value=1 }
       {{ t(terms.find(item=>item[0]===term)[1]) }} <code>{{ fmt(training.vicreg[term],6) }}</code></p>
   </section>
 </template>
+
+<style scoped>
+.vic-input { display: grid; gap: 6px; background: #f3f6ed; }
+.vic-input h3 { font-size: 1.06rem; color: #305840; }
+.vic-input code { width: fit-content; padding: 4px 7px; background: #e6eee2; font-size: clamp(.76rem, 2.7vw, 1rem); }
+.vic-sample { display: grid; justify-items: start; gap: 3px; text-align: left; }
+.vic-sample :deep(.signature-tile) { width: 80px; height: 55px; border: 1px solid #e4e9e0; }
+</style>
