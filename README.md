@@ -53,20 +53,20 @@ npm run dev -- --port 5173 --strictPort
 /home/chrisshen8/Thesis/.venv/bin/python scripts/record_trace.py --thesis /home/chrisshen8/Thesis
 ```
 
-本機開發伺服器會優先顯示 `data/local/signatures/` 裡與當前紀錄配對的真實 HanSig 圖片。若重新錄製，從專案根目錄執行 `python3 scripts/prepare_local_signatures.py`，可由 `frontend/.local/hansig-images.json` 匯出本機圖檔。這兩個位置都由 Git 忽略。 [HanSig 資料使用協議](https://github.com/hsinmin/HanSig/blob/main/Agreement)
+本機與 GitHub Pages 共用 `data/local/signatures/index.json` 及同目錄的 165 張 HanSig PNG，包含 48 張批次簽名、96 張仿射視圖、9 張示範圖片、10 張參考簽名和 2 張查詢簽名。建置會核對清單、紀錄編號與圖片尺寸，將對應檔案輸出到 `frontend/dist/signatures/`。缺少檔案或紀錄不符時會中止建置。舊的 `data/signatures/*.webp` 合成圖不再載入。
 
-供 GitHub Pages 使用的合成簽名圖放在根目錄的 `data/signatures/`，包含 96 張仿射視圖和其餘展示樣本。和程式一起提交後，Vite 會把圖片打包成相對路徑。需要重建示意圖時，可用有安裝 Pillow 的 Python 執行 `scripts/make_demo_signatures.py`。
+若重新錄製，從專案根目錄執行 `python3 scripts/prepare_local_signatures.py`，可由 `frontend/.local/hansig-images.json` 匯出展示所需的 PNG 和清單。原始資料包、掃描圖和其他本機資料仍由 Git 忽略。
 
 ## GitHub Pages
 
-從現有 GitHub repo clone 後，在專案根目錄提交程式和簽名圖，再推到 `main`。
+**公開前請確認授權。** [HanSig 資料使用協議第 3 條](https://github.com/hsinmin/HanSig/blob/main/Agreement) 限制再發布資料集的任何部分。GitHub 和 Pages 訪客可以下載展示用 PNG。只有在取得涵蓋這些圖片的公開發布授權後，才能把它們提交到公開儲存庫或部署到公開網站。
+
+已取得授權時，可在專案根目錄檢查待提交的檔案。這次需要包含 `data/local/signatures/` 中的 PNG 和清單。推送到 `main` 會觸發 Pages 建置。
 
 ```sh
 cd /home/chrisshen8/MuLOT_model_arch_demo
-git add .gitignore README.md frontend scripts data/signatures
-git status --short
-git commit -m "Update MuLOT interactive demo"
-git push origin main
+git status --short --untracked-files=all
+git add --dry-run .gitignore README.md frontend scripts data/local/signatures
 ```
 
 在 GitHub repo 的 **Settings → Pages → Build and deployment → Source** 選 **GitHub Actions**。若首次部署失敗，完成這項設定後可到 **Actions → Deploy MuLOT Studio to GitHub Pages → Run workflow**，選 `main` 重跑。部署成功後，**Settings → Pages** 會顯示網站網址，後續推送到 `main` 會自動更新。 [部署來源](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [自訂工作流程](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)

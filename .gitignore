@@ -1,5 +1,19 @@
 frontend/node_modules/
 frontend/dist/
 frontend/.local/
-/data/local/
+# Allow only the current demo's image keys. Keep the source pack and other local files private.
+/data/local/*
+!/data/local/signatures/
+/data/local/signatures/*
+!/data/local/signatures/index.json
+!/data/local/signatures/b[0-9].png
+!/data/local/signatures/b[0-9][ab].png
+!/data/local/signatures/b[1-3][0-9].png
+!/data/local/signatures/b[1-3][0-9][ab].png
+!/data/local/signatures/b4[0-7].png
+!/data/local/signatures/b4[0-7][ab].png
+!/data/local/signatures/p[0-2].png
+!/data/local/signatures/p[0-2][ab].png
+!/data/local/signatures/q[01].png
+!/data/local/signatures/r[0-9].png
 __pycache__/

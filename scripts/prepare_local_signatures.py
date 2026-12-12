@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract the recorded HanSig examples for the local MuLOT dev server."""
+"""Extract only the signature images referenced by the MuLOT recording."""
 import base64
 import json
 from pathlib import Path
@@ -15,9 +15,15 @@ def main():
     if trace["capture"] != pack["capture"]:
         raise SystemExit("The local HanSig pack belongs to a different capture.")
 
-    keys = sorted(path.stem for path in (ROOT / "data/signatures").glob("*.webp"))
-    if not keys:
-        raise SystemExit("No demo signature keys found.")
+    keys = {
+        sample["key"] + suffix
+        for section in ("training", "preview")
+        for sample in trace[section]["batch"]
+        for suffix in ("", "a", "b")
+    }
+    keys.update(item["key"] for item in trace["inference"]["references"])
+    keys.update(item["query"]["key"] for item in trace["inference"]["results"])
+    keys = sorted(keys)
     images = {}
     for key in keys:
         value = pack["images"][key]

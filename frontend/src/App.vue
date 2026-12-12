@@ -14,12 +14,8 @@ const FusionStage = defineAsyncComponent(() => import('./components/FusionStage.
 
 const { t, locale } = useI18n()
 const trace = shallowRef()
-const publicImages = Object.fromEntries(Object.entries(
-  import.meta.glob('../../data/signatures/*.webp', { eager: true, import: 'default', query: '?url' }),
-).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -5), url]))
-const localImages = shallowRef(null)
-const images = computed(() => localImages.value ?? publicImages)
-const signatureNote = computed(() => t(localImages.value ? 'figure.localSignatures' : 'figure.synthetic'))
+const images = shallowRef({})
+const signatureNote = computed(() => t('figure.recordedSignatures'))
 const error = ref(false)
 const dialog = ref()
 const detailTitle = ref()
@@ -85,28 +81,25 @@ function clearClosedStage() {
   if (!dialog.value.open) stage.value = ''
 }
 
-async function loadLocalImages(capture) {
-  if (!import.meta.env.DEV) return null
-  const base = import.meta.env.BASE_URL + '__mulot-signatures/'
-  const response = await fetch(base + 'index.json')
-  if (!response.ok) return null
-  const manifest = await response.json()
-  if (manifest.capture !== capture || !Array.isArray(manifest.keys)) return null
-  const keys = new Set(manifest.keys.filter(key => typeof key === 'string' && /^[a-z][0-9]+[ab]?$/.test(key)))
-  if (!keys.size || !Object.keys(publicImages).every(key => keys.has(key))) return null
-  return Object.fromEntries(Array.from(keys, key => [key, base + key + '.png']))
+async function loadJson(path) {
+  const response = await fetch(import.meta.env.BASE_URL + path, { cache: 'no-cache' })
+  if (!response.ok) throw new Error(`Could not load ${path}`)
+  return response.json()
 }
 
 onMounted(async () => {
   try {
-    const response = await fetch(import.meta.env.BASE_URL + 'trace.json', { cache: 'no-cache' })
-    if (!response.ok) throw new Error('Trace unavailable')
-    const data = await response.json()
+    const [data, manifest] = await Promise.all([loadJson('trace.json'), loadJson('signatures/index.json')])
     if (data.schema !== 4) throw new Error('Unsupported trace')
-    localImages.value = await loadLocalImages(data.capture).catch(() => null)
+    if (manifest.capture !== data.capture || !manifest.keys?.length) {
+      throw new Error('Signature images do not match the recording')
+    }
+    images.value = Object.fromEntries(manifest.keys.map(key =>
+      [key, `${import.meta.env.BASE_URL}signatures/${key}.png?v=${manifest.capture}`]))
     trace.value = data
     threshold.value = data.inference.threshold
-  } catch {
+  } catch (cause) {
+    console.error(cause)
     if (!trace.value) error.value = true
   }
 })
