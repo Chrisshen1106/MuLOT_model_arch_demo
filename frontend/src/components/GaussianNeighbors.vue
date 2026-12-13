@@ -7,7 +7,7 @@ import { fmt } from '../lesson'
 const props = defineProps({
   neighbors: { type: Object, required: true }, source: String, ink: { type: Array, required: true },
 })
-const { t, n } = useI18n()
+const { t, n, te } = useI18n()
 const rank = ref(0)
 const branch = ref(0)
 const width = 440
@@ -15,7 +15,12 @@ const height = 320
 const center = [width / 2, height / 2]
 const guideRadii = [64, 96, 128]
 const turn = 2 * Math.PI
-const donor = computed(() => props.neighbors.donors[rank.value])
+// Display-only aliases stay with the class ID even when distances are reordered.
+const donors = computed(() => props.neighbors.donors.map(item => {
+  const key = 'detail.neighbors.names.' + item.id
+  return { ...item, example: te(key) ? t(key) : '' }
+}))
+const donor = computed(() => donors.value[rank.value])
 const points = computed(() => {
   const donors = props.neighbors.donors
   const distances = donors.map(item => item.distance)
@@ -56,7 +61,11 @@ function place([x, y]) {
 <template>
   <section class="neighbor-lab">
     <header class="neighbor-heading">
-      <div><h3>{{ t('detail.neighbors.heading') }}</h3><p>{{ t('detail.neighbors.intro') }}</p></div>
+      <div>
+        <h3>{{ t('detail.neighbors.heading') }}</h3>
+        <p>{{ t('detail.neighbors.intro') }}</p>
+        <p>{{ t('detail.neighbors.classNote') }}</p>
+      </div>
       <div class="neighbor-anchor-card">
         <SignatureTile :src="source" :ink="ink" :label="t('detail.neighbors.anchor')" />
         <span>{{ t('detail.neighbors.anchor') }}</span>
@@ -68,7 +77,7 @@ function place([x, y]) {
     <div class="neighbor-layout">
       <figure class="neighbor-figure">
         <figcaption class="neighbor-selected-distance" aria-live="polite">
-          <span>#{{ rank + 1 }} · {{ donor.id }}</span>
+          <span>#{{ rank + 1 }} · {{ donor.id }} <strong>{{ donor.example }}</strong></span>
           <span>{{ t('detail.neighbors.squared') }} <strong>{{ fmt(donor.distance) }}</strong></span>
         </figcaption>
         <div class="neighbor-space" :style="{ aspectRatio: width + ' / ' + height }" role="group" :aria-label="t('detail.neighbors.space')">
@@ -81,17 +90,18 @@ function place([x, y]) {
               d="M0 -8 8 0 0 8 -8 0Z" />
           </svg>
           <span class="neighbor-origin" :style="place([center[0], center[1] - 23])">{{ t('anchor') }}</span>
-          <button v-for="(item, i) in neighbors.donors" :key="item.id" type="button" class="neighbor-point"
+          <button v-for="(item, i) in donors" :key="item.id" type="button" class="neighbor-point"
             :style="place(points[i])"
-            :aria-label="`#${i + 1} ${item.id} · ${t('detail.neighbors.squared')} ${fmt(item.distance)}`"
+            :aria-label="`#${i + 1} ${item.id} ${item.example} · ${t('detail.neighbors.squared')} ${fmt(item.distance)}`"
             :aria-pressed="rank === i" @click="rank = i">{{ i + 1 }}</button>
         </div>
         <figcaption>{{ t('detail.neighbors.rays') }}</figcaption>
       </figure>
       <div class="neighbor-ranking" role="group" :aria-label="t('detail.neighbors.ranking')">
-        <div class="neighbor-list-heading"><strong>{{ t('detail.neighbors.ranking') }}</strong><span>{{ t('detail.neighbors.squared') }}</span></div>
-        <button v-for="(item, i) in neighbors.donors" :key="item.id" type="button" :aria-pressed="rank === i" @click="rank = i">
-          <span class="neighbor-rank">{{ i + 1 }}</span><code>{{ item.id }}</code><b>{{ fmt(item.distance) }}</b>
+        <div class="neighbor-list-heading"><strong>{{ t('detail.neighbors.classLabel') }}</strong><span>{{ t('detail.neighbors.squared') }}</span></div>
+        <button v-for="(item, i) in donors" :key="item.id" type="button" :aria-pressed="rank === i" @click="rank = i">
+          <span class="neighbor-rank">{{ i + 1 }}</span><code>{{ item.id }}</code>
+          <span class="neighbor-name">{{ item.example }}</span><b>{{ fmt(item.distance) }}</b>
         </button>
         <small>{{ t('detail.neighbors.candidates', { count: n(neighbors.candidates) }) }}</small>
       </div>
@@ -99,7 +109,7 @@ function place([x, y]) {
 
     <div class="neighbor-detail">
       <div class="neighbor-detail-heading">
-        <div><h4>{{ t('detail.neighbors.donor', { rank: rank + 1, id: donor.id }) }}</h4><p>{{ t('detail.neighbors.stats') }}</p></div>
+        <div><h4>{{ t('detail.neighbors.donor', { rank: rank + 1, id: donor.id }) }} {{ donor.example }}</h4><p>{{ t('detail.neighbors.stats') }}</p></div>
         <div class="neighbor-distance"><span>{{ t('detail.neighbors.generatedDistance') }}</span><b>{{ fmt(donor.sampleDistance) }}</b></div>
       </div>
       <div class="neighbor-controls">

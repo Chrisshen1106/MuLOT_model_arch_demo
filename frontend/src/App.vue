@@ -153,8 +153,8 @@ onMounted(async () => {
         <div v-if="lead" class="lab-lead"><p>{{ lead }}</p></div>
         <p v-if="showsSignature" class="figure-note signature-source-note">{{ signatureNote }}</p>
         <DataPanel v-if="stage === 'split'" :trace="trace" :images="images" @batch="changeStage('batch')" />
-        <VicregExample v-else-if="stage === 'vicreg'" :training="trace.preview?.vicreg ? preview : trace.training" :batch-shape="trace.training.branches"
-          :held-out="Boolean(trace.preview?.vicreg)" :images="images" :signature-note="signatureNote" />
+        <VicregExample v-else-if="stage === 'vicreg'" :training="trace.training" :preview="trace.preview"
+          :capture="trace.capture" :images="images" :signature-note="signatureNote" />
         <FusionStage v-else-if="stage === 'fusion'" :training="preview" :source="images[preview.batch[0].key + 'a']" />
         <TrainingStage v-else-if="!isInference" :key="stage" :stage="detailStage" :head="identityHead" :trace="trace" :images="images"
           :affine-index="affineIndex" :progress="0" @show-affine="showAffine" />
@@ -165,7 +165,7 @@ onMounted(async () => {
         </button>
         <details :key="'detail-' + stage" class="math-details">
           <summary><BookOpen :size="17" />{{ t('math') }}<ChevronDown :size="16" /></summary>
-          <p>{{ t('stages.' + detailStage + '.3') }}</p>
+          <p>{{ t(stage === 'fusion' ? 'detail.fusion.branchExplanation' : 'stages.' + detailStage + '.3') }}</p>
           <FormulaBlock :expressions="formulas[detailStage]" />
         </details>
       </div>

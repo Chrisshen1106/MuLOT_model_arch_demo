@@ -1,0 +1,174 @@
+.fusion-stage {
+  --scan-ink: #204b43;
+  --fusion-accent: #146d5d;
+  --fusion-border: #d6e3d9;
+  --fusion-highlight: #e0f1e9;
+  --fusion-gutter: clamp(15px, 4cqw, 46px);
+  --number-height: clamp(30px, 4.2cqw, 42px);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.fusion-step {
+  display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr);
+  padding: clamp(10px, 1.65cqw, 16px); color: var(--scan-ink);
+  border: 1px solid var(--fusion-border); border-radius: 12px;
+  background: #fbfcf9;
+}
+.fusion-step p, .fusion-stage .figure-note { font-size: .81rem; line-height: 1.5; }
+.fusion-main { background: radial-gradient(#d4dfd8a1 .8px, transparent 1px) center / 14px 14px, #f7faf6; }
+.fusion-heading, .fusion-heading h3, .fusion-meta, .fusion-signs, .fusion-inspector {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px;
+}
+.fusion-heading { justify-content: space-between; }
+.fusion-heading h3 { font-size: 1rem; line-height: 1.35; color: var(--fusion-accent); gap: 7px; }
+.fusion-heading h3 > span {
+  display: grid; place-content: center; width: 23px; height: 23px; font: 700 .82rem var(--mono);
+  border-radius: 6px; background: var(--fusion-accent); color: white;
+}
+.fusion-meta { font-size: .79rem; color: #446358; }
+.fusion-meta > span { padding-left: 10px; border-left: 1px solid #c6d6cb; }
+.fusion-signs { gap: 4px; }
+.fusion-signs i {
+  color: white; background: #225f7e; border-radius: 3px; width: 15px; height: 15px;
+  font: 700 .8rem/15px var(--mono); text-align: center;
+}
+.fusion-signs i + i { background: #a4533c; margin-left: 4px; }
+
+.fusion-equation {
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--fusion-gutter) minmax(0, 1fr) var(--fusion-gutter) minmax(0, 1fr);
+  align-items: center;
+}
+.fusion-equation figure { min-width: 0; }
+.fusion-operator { color: #5a766a; font-size: 1.25rem; font-weight: 650; text-align: center; }
+.fusion-cubes .fusion-operator {
+  align-self: stretch; display: grid; grid-template-rows: 1fr var(--number-height); align-items: center;
+  font-size: clamp(1.18rem, 2.5cqw, 1.62rem);
+}
+.fusion-cubes .fusion-operator span:last-child { font-size: .8em; }
+.fusion-cubes figure { --wire: #c25724; text-align: center; }
+.fusion-cubes .fusion-product { --wire: #09725f; }
+.fusion-cubes figcaption { color: #24493f; font-size: 1rem; font-weight: 720; }
+.fusion-cubes .fusion-product figcaption { color: var(--fusion-accent); }
+.fusion-cubes .cube-surface {
+  border: 0; border-radius: 2px; box-shadow: 0 0 0 1px #b8cbc2, 0 4px 10px #23493e0f;
+}
+.fusion-unfilled {
+  position: absolute; inset: 0; background: #f9fcf887;
+  --bottom: calc(var(--y) + var(--row));
+  --right: calc(var(--x) + var(--col));
+  clip-path: polygon(var(--right) var(--y), 100% var(--y), 100% 100%, 0 100%, 0 var(--bottom), var(--right) var(--bottom));
+}
+.fusion-reticle {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(to right, transparent var(--x), #fff8cc55 var(--x) calc(var(--x) + var(--col)), transparent 0),
+    linear-gradient(to bottom, transparent var(--y), #fff8cc55 var(--y) calc(var(--y) + var(--row)), transparent 0),
+    linear-gradient(to right, #fff6 .7px, transparent .7px) 0 0 / var(--col) 100%,
+    linear-gradient(to bottom, #fff6 .7px, transparent .7px) 0 0 / 100% var(--row);
+}
+.fusion-equation .cube-marker {
+  z-index: 2; background: transparent; outline: 2px solid var(--wire, var(--fusion-accent));
+  box-shadow: 0 0 0 4px #fffffff5, 0 0 0 6px #213c342b;
+}
+.fusion-wire {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+  overflow: visible; pointer-events: none; color: var(--wire);
+}
+.fusion-wire path {
+  vector-effect: non-scaling-stroke; stroke: currentColor; stroke-width: 1.35; stroke-dasharray: 3 3; fill: none;
+}
+.fusion-pulse {
+  --px: calc(var(--x) + var(--col) / 2);
+  --py: calc(var(--y) + var(--row) / 2);
+  position: absolute; pointer-events: none; opacity: 0; transform: translate(-50%, -50%);
+  width: clamp(5px, 1cqw, 10px); aspect-ratio: 1; border-radius: 50%; background: var(--wire);
+  box-shadow: 0 0 0 2px #fffc, 0 1px 6px #294c4952;
+}
+.fusion-number {
+  position: relative; display: grid; place-content: center; height: var(--number-height); margin: 6.4% 2.5% 0;
+  font: 700 clamp(.85rem, 2cqw, 1.24rem) var(--mono); color: #703719;
+  border: 1px solid #ebcdb6; background: #fff6ed; border-radius: 7px;
+}
+.fusion-product .fusion-number { color: white; background: #146d5d; border-color: #146d5d; }
+.fusion-branch[data-branch="r"] {
+  --fusion-accent: #865416; --fusion-highlight: #fff2da; --fusion-border: #ebd6ae;
+}
+.fusion-heading .segmented { padding: 2px; }
+.fusion-heading .segmented button { min-height: 28px; font-size: .82rem; }
+.fusion-branch[data-branch="r"] .segmented { background: #fbf4e8; border-color: #ecdfc9; }
+.fusion-branch[data-branch="r"] .segmented button { color: #765424; }
+.fusion-term {
+  display: flex; align-items: center; gap: 4%; padding: 8px; border-radius: 8px;
+  border: 1px solid #dce4df; background: #f2f5f1;
+}
+.fusion-term:first-child { background: #e0f1e9; border-color: #c1dfd3; }
+.fusion-term:last-child { background: var(--fusion-highlight); border-color: var(--fusion-border); }
+.fusion-term .feature-cube { width: 38%; flex: none; }
+.fusion-term figcaption { display: grid; gap: 2px; color: #315e51; font-size: .84rem; font-weight: 650; }
+.fusion-term:last-child figcaption { color: var(--fusion-accent); }
+.fusion-term code { white-space: nowrap; font-size: clamp(.78rem, 1.65cqw, 1.05rem); font-weight: 700; }
+.fusion-term .cube-marker { outline-width: 1.5px; box-shadow: 0 0 0 2.5px white; }
+.fusion-inspector { border-top: 1px solid var(--fusion-border); padding-top: 10px; font-size: .83rem; }
+.fusion-inspector .mapped-signature { width: 83px; }
+.fusion-inspector > div { flex: 1 1 180px; }
+.fusion-inspector button {
+  display: flex; gap: 6px; align-items: center; min-height: 33px; padding: 5px 10px;
+  background: white; border: 1px solid var(--fusion-border); border-radius: 6px; color: var(--fusion-accent); font-size: .8rem;
+}
+.fusion-inspector button:hover { background: var(--fusion-highlight); }
+
+/* The input dots arrive together. Only the product travels back into S. */
+@media (prefers-reduced-motion: no-preference) {
+  .fusion-stage.is-running .fusion-pulse { animation: fusion-read var(--cycle) ease-in-out both; }
+  .fusion-stage.is-running .fusion-product .fusion-pulse { animation-name: fusion-write; }
+  .fusion-stage.is-running .fusion-number { animation: fusion-operands var(--cycle) ease-out both; }
+  .fusion-stage.is-running .fusion-product .fusion-number { animation-name: fusion-result; }
+  .fusion-stage.is-running .fusion-term:last-child code { animation: fusion-output var(--cycle) ease-out both; }
+}
+@keyframes fusion-read {
+  0%, 8% { opacity: 0; left: var(--px); top: var(--py); }
+  11%, 30% { opacity: 1; }
+  35%, 100% { opacity: 0; left: 50%; top: 114%; }
+}
+@keyframes fusion-write {
+  0%, 49% { opacity: 0; left: 50%; top: 114%; }
+  54%, 75% { opacity: 1; }
+  80%, 100% { opacity: 0; left: var(--px); top: var(--py); }
+}
+@keyframes fusion-operands {
+  0%, 30%, 55%, 100% { transform: none; }
+  39% { transform: translateY(-3px); box-shadow: 0 3px 8px #c2572424; }
+}
+@keyframes fusion-result {
+  0%, 38%, 66%, 100% { transform: none; }
+  49% { transform: scale(1.035); box-shadow: 0 0 0 4px #4295783b; }
+}
+@keyframes fusion-output {
+  0%, 68%, 100% { transform: none; }
+  84% { transform: scale(1.06); }
+}
+
+@container (max-width: 640px) {
+  .fusion-heading h3 { font-size: .91rem; }
+  .fusion-heading .segmented button { padding: 3px 6px; font-size: .74rem; }
+  .fusion-cubes figcaption { font-size: .86rem; }
+  .fusion-term { flex-direction: column; padding: 5px; gap: 4px; text-align: center; }
+  .fusion-term .feature-cube { width: min(100%, 108px); }
+  .fusion-term figcaption { font-size: .76rem; }
+  .fusion-number, .fusion-term code { font-size: clamp(.66rem, 3cqw, .85rem); }
+  .fusion-cubes .fusion-operator, .fusion-operator { font-size: 1rem; }
+  .fusion-wire path { stroke-width: 1; }
+  .fusion-equation .cube-marker { outline-width: 1.5px; box-shadow: 0 0 0 2.5px white; }
+  .fusion-meta, .fusion-step p, .fusion-stage .figure-note { font-size: .76rem; }
+  .fusion-step { gap: 9px; }
+  .fusion-inspector .mapped-signature { width: 68px; }
+  .fusion-inspector button { margin-inline-start: auto; }
+}
+@container (max-width: 350px) {
+  .fusion-heading h3 { font-size: .84rem; }
+  .fusion-meta { gap: 5px; font-size: .71rem; }
+  .fusion-meta > span { padding-left: 5px; }
+  .fusion-number, .fusion-term code { font-size: .61rem; }
+}

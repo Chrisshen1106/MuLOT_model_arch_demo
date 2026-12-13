@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowDown, ArrowUpRight, PenLine, ShieldCheck } from '@lucide/vue'
 import SignatureTile from './SignatureTile.vue'
@@ -7,13 +7,14 @@ import HeatGrid from './HeatGrid.vue'
 import ClassifierProjection from './ClassifierProjection.vue'
 import FeatureUpdate from './FeatureUpdate.vue'
 import TransportLab from './TransportLab.vue'
-import EncoderStage from './EncoderStage.vue'
 import FlowLink from './FlowLink.vue'
 import AffineStage from './AffineStage.vue'
 import CotupletStage from './CotupletStage.vue'
 import GaussianNeighbors from './GaussianNeighbors.vue'
 import WorkedPlot from './WorkedPlot.vue'
 import { fmt, pct } from '../lesson'
+
+const EncoderStage = defineAsyncComponent(() => import('./EncoderStage.vue'))
 
 const props = defineProps({
   stage: { type: String, required: true },
@@ -103,8 +104,8 @@ watch(() => props.progress, progress => {
   <AffineStage v-else-if="stage === 'affine'" v-model="selectedAffine" :batch="forward.batch" :training-batch="batch"
     :images="images" :held-out="Boolean(trace.preview)" />
 
-  <EncoderStage v-else-if="stage === 'encoder'" :training="forward" :source="images[forwardSample.key + 'a']" :progress="progress"
-    :playing="playing" @interrupt="emit('interrupt')" />
+  <EncoderStage v-else-if="stage === 'encoder'" :training="forward" :source="images[forwardSample.key + 'a']"
+    :capture="trace.capture" :input-shape="trace.data.dimensions" />
 
   <section v-else-if="stage === 'grca'" class="grca-summary">
     <i18n-t keypath="detail.grca.purpose" tag="p" scope="global">

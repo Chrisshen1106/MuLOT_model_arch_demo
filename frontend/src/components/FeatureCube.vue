@@ -36,7 +36,7 @@ const marker = computed(() => props.cell ? {
   left: props.cell.x * 100 / props.columns + '%', top: props.cell.y * 100 / props.rows + '%',
   width: 100 / props.columns + '%', height: 100 / props.rows + '%',
 } : null)
-const tooltip = computed(() => props.cell ? t('arch.mff.location', { row: props.cell.y + 1, column: props.cell.x + 1 })
+const tooltip = computed(() => props.cell ? props.label + ' · ' + t('arch.mff.location', { row: props.cell.y + 1, column: props.cell.x + 1 })
   + ' · ' + fmt(props.values[props.cell.y * props.columns + props.cell.x], 5) : props.label)
 
 function draw() {
@@ -45,7 +45,8 @@ function draw() {
   const picture = context.createImageData(props.columns, props.rows)
   const max = Math.max(.00001, props.range ?? Math.max(...props.values.map(Math.abs)))
   for (const [i, v] of props.values.entries()) {
-    const intensity = Math.min(1, (Math.abs(v) / max) ** .72)
+    // The signed product maps have a few large peaks. Keep weaker responses visible.
+    const intensity = Math.min(1, (Math.abs(v) / max) ** (props.signed ? .46 : .72))
     const from = [244, 246, 243]
     const to = props.signed && v < 0 ? [164, 83, 60] : [34, 95, 126]
     picture.data.set(from.map((value, c) => value + (to[c] - value) * intensity).concat(255), i * 4)
@@ -85,6 +86,7 @@ watch(() => [props.values, props.columns, props.rows, props.range], draw, { flus
       :type="interactive ? 'button' : undefined" :role="interactive ? undefined : 'img'" :aria-label="tooltip"
       @pointerdown="interactive && point($event)" @keydown="interactive && key($event)">
       <canvas ref="canvas" :width="columns" :height="rows" aria-hidden="true" />
+      <slot />
       <i v-if="marker" class="cube-marker" :style="marker" aria-hidden="true" />
     </component>
   </div>

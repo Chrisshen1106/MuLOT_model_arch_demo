@@ -1,6 +1,6 @@
 # MuLOT Studio
 
-首頁以作者版論文 Fig. 1 為入口。點選方塊可查看 HanSig 的真跡、仿簽與書寫者切分，對照仿射視圖，或用三張同名真跡的五個實測投影維度計算 VICReg。Local OT 的外框涵蓋墨跡權重、格點配對和局部距離。
+首頁以作者版論文 Fig. 1 為入口。點選方塊可查看 HanSig 的真跡、仿簽與書寫者切分，對照仿射視圖，或用五個實測投影維度探索 VICReg。變異頁取訓練批次中三位書寫者的三個不同姓名，分別顯示三張示例的標準差與整批 48 張的變異損失。一致性與共變異頁使用三張同名真跡。Local OT 的外框涵蓋墨跡權重、格點配對和局部距離。
 
 ## 下載並啟動前端
 
@@ -56,6 +56,16 @@ npm run dev -- --port 5173 --strictPort
 本機與 GitHub Pages 共用 `data/local/signatures/index.json` 及同目錄的 165 張 HanSig PNG，包含 48 張批次簽名、96 張仿射視圖、9 張示範圖片、10 張參考簽名和 2 張查詢簽名。建置會核對清單、紀錄編號與圖片尺寸，將對應檔案輸出到 `frontend/dist/signatures/`。缺少檔案或紀錄不符時會中止建置。舊的 `data/signatures/*.webp` 合成圖不再載入。
 
 若重新錄製，從專案根目錄執行 `python3 scripts/prepare_local_signatures.py`，可由 `frontend/.local/hansig-images.json` 匯出展示所需的 PNG 和清單。原始資料包、掃描圖和其他本機資料仍由 Git 忽略。
+
+### 卷積掃描
+
+點選 Fig. 1 的卷積編碼器可切換八個卷積層。每層都從左上角開始，由左至右逐列往下掃描，到右下角自動停止。再按播放即可從頭開始。點輸入圖或輸出圖可暫停，再用前後鍵逐格觀察。上方尺寸按高 × 寬排列，右圖顯示一個 filter 在 ReLU、BN 和池化前的卷積值。下方可展開整層輸出的全通道均方根和原圖感受野。
+
+重新錄製並匯出 PNG 後，在專案根目錄執行下列指令更新 `frontend/src/assets/convolutions.json`。腳本會用同一份 EMA 權重和第一張保留簽名的視圖 A，核對每層輸出的均方根，再選取空間變化明顯的通道。多通道卷積只放大其中一個輸入通道及其權重，輸出值仍來自所有通道。若紀錄編號不同，前端只顯示感受野對照。
+
+```sh
+/home/chrisshen8/Thesis/.venv/bin/python scripts/record_convolutions.py --thesis /home/chrisshen8/Thesis
+```
 
 ## GitHub Pages
 
