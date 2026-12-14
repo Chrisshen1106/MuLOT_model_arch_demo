@@ -1,16 +1,12 @@
 export const labZh = {
-  flow: {
-    conv3: 'Conv3 (F₃)', head: '局部投影', tokens: '池化 + L2', cost: '特徵配對', plan: 'Sinkhorn',
-    iteration: '第 {n} 輪', vector: '64 維局部描述子', positive: '正值', negative: '負值',
-    rowCost: 'A{n} 和 B 各格的成本', higher: '顏色越深，成本越高',
-    cosine: '餘弦相似度', spatial: '位置成本', view: '傳輸量顯示', select: '點任一格可暫停查看配對。',
-    explain: {
-      conv3: '從兩張簽名各取出一張 F₃。顏色越深，該位置 384 個通道的均方根越大。方格標出後續池化的位置。',
-      head: '局部投影層（Local head）將 384 個通道轉成 64 個通道，保留 34 × 51 個位置。顏色顯示通道均方根。',
-      tokens: '每個通道平均池化成 4 × 8 格。每格的 64 個值經 L2 正規化後，依序排成 8 × 8 個色點。',
-      cost: '固定 A 的一格，逐一比較 B 的 32 個描述子。藍色點線標出目前的配對。對每個來源格重複比較，得到 32 × 32 的成本矩陣 C。',
-      plan: 'Sinkhorn 依配對成本與兩邊的墨跡權重調整傳輸量。連線越寬，這一對格子分到的傳輸量越大。',
-    },
+  local: {
+    image: '原圖分成 4 × 8 格。留白越多，分到的墨跡權重越小。點選或拖動格子查看配對。',
+    ink: '每格平均墨跡來自原圖。顏色越深，這格的墨跡越多。',
+    mass: '原圖的墨跡量經正規化後，得到 4 × 8 權重表（%）。每張圖的總權重為 100%。',
+    matrix: '32 × 32 矩陣中，列是來源格，欄是目的格。可拖動選格。',
+    plan: 'Sinkhorn 根據成本 C 和兩張圖的墨跡權重分配傳輸量 P。', cost: '每對格子比對 64 維特徵，再加上位置成本。顏色越深，成本越高。',
+    conv3: 'Conv3 · F₃', pool: '投影與池化', vector: '選取格的特徵', size: '高 × 寬 × 通道',
+    dims: '64 維', source: '來源', target: '目的', cosine: '餘弦相似度', position: '位置成本', feature: '特徵成本', total: '配對成本',
   },
   dataLooks: '同一個姓名的真跡與仿簽', dataPerClass: '每個書寫者－姓名類別有 20 張真跡和 20 張熟練仿簽。',
   splitByWriter: '依書寫者切分', splitGenuine: '訓練使用其中 15,900 張真跡。25 位測試書寫者的所有姓名都保留作測試。',
@@ -32,7 +28,7 @@ export const labZh = {
     grca: 'GRCA 通道注意力與特徵輸出', vicreg: 'VICReg 如何比較簽名特徵？',
     cotuplet: '度量學習 · Co-tuplet', gaussian: '高斯負例',
     name: '這張簽名寫了哪個姓名？', writer: '這張簽名是誰寫的？',
-    local: 'Local OT · 從 Conv3 特徵到局部配對', update: '把各項損失加起來',
+    local: '點一格，看墨跡如何配對', update: '把各項損失加起來',
     enrollment: '選真跡參考', match: '試著驗證一張簽名', decision: '移動門檻，看判定如何改變',
   },
   intro: {
@@ -43,7 +39,7 @@ export const labZh = {
     gaussian: '選一個座標，用供體的平均、標準差和實測亂數算出新的特徵值。',
     name: '同一個人可能簽不同姓名。點簽名看姓名目標、分類分數和損失。',
     writer: '同一個人簽不同姓名時，書寫者目標仍相同。點簽名查看預測。',
-    local: 'Local OT 取出兩張簽名的 Conv3 特徵圖 F₃ 比較筆跡，並從原圖計算墨跡權重。',
+    local: '訓練時，每批 48 張簽名各有 2 個視圖，共 96 個視圖。原圖的墨跡決定各格權重，Conv3 特徵圖 F₃ 經投影與池化後，每格用 64 維特徵比對筆跡。',
     update: '點一項損失，看它乘上權重後對總損失貢獻多少。',
     enrollment: '先選參考簽名和待驗簽名，再進到配對。',
     match: '換一張簽名或參考，觀察全域與局部距離。也可以點任一格看它的墨跡權重。',
@@ -52,18 +48,14 @@ export const labZh = {
 }
 
 export const labEn = {
-  flow: {
-    conv3: 'Conv3 (F₃)', head: 'Local head', tokens: 'Pool + L2', cost: 'Match', plan: 'Sinkhorn',
-    iteration: 'Iteration {n}', vector: '64-D local descriptors', positive: 'Positive', negative: 'Negative',
-    rowCost: 'Cost from A{n} to each B cell', higher: 'Darker cells cost more',
-    cosine: 'Cosine similarity', spatial: 'Position cost', view: 'Transport overlay', select: 'Select any cell to pause and inspect its match.',
-    explain: {
-      conv3: 'Extract F₃ from each signature. Darker pixels have a larger root mean square across 384 channels. The grid marks the pooling regions.',
-      head: 'The local head maps 384 channels to 64 at the same 34 × 51 positions. Color shows the root mean square across channels.',
-      tokens: 'Average-pool each channel into 4 × 8 cells. L2-normalize the 64 values per cell and display them in an 8 × 8 square.',
-      cost: 'Compare one cell in A with all 32 descriptors in B. The dotted line shows the current pair. Repeating for every cell in A gives the 32 × 32 cost matrix C.',
-      plan: 'Sinkhorn adjusts transport using the costs and both ink distributions. Thicker lines indicate more mass transported between cells.',
-    },
+  local: {
+    image: 'Each image has a 4 × 8 grid. Cells with more white space get less weight. Select or drag across cells to inspect a match.',
+    ink: 'Mean ink is measured on the original image. Darker cells contain more ink.',
+    mass: 'Normalizing ink gives a 4 × 8 weight table. Each value is a percentage. Weights sum to 100% per image.',
+    matrix: 'In this 32 × 32 matrix, rows are sources and columns are destinations. Drag to select a pair.',
+    plan: 'Sinkhorn combines costs C and both ink weight tables to compute the transport plan P.', cost: 'Each pair compares 64 features and adds a position cost. Darker cells cost more.',
+    conv3: 'Conv3 · F₃', pool: 'Project and pool', vector: 'Selected features', size: 'Height × width × channels',
+    dims: '64 dimensions', source: 'From', target: 'To', cosine: 'Cosine similarity', position: 'Position cost', feature: 'Feature cost', total: 'Cost',
   },
   dataLooks: 'Genuine and imitation signatures of the same name', dataPerClass: 'Each writer–name class has 20 genuine and 20 skilled imitation signatures.',
   splitByWriter: 'Split by writer', splitGenuine: 'Training uses 15,900 genuine signatures. All names from the 25 held-out writers stay in the test set.',
@@ -85,7 +77,7 @@ export const labEn = {
     grca: 'GRCA channel attention and feature outputs', vicreg: 'How does VICReg compare signatures?',
     cotuplet: 'Metric learning · Co-tuplet', gaussian: 'Gaussian negatives',
     name: 'Which name was signed?', writer: 'Who wrote the signature?',
-    local: 'Local OT · From Conv3 features to local matches', update: 'Combine the losses',
+    local: 'See how ink cells match', update: 'Combine the losses',
     enrollment: 'Select genuine references', match: 'Verify a signature', decision: 'Change the decision threshold',
   },
   intro: {
@@ -96,7 +88,7 @@ export const labEn = {
     gaussian: 'Pick a coordinate and use the donor class’s mean, spread, and recorded noise to compute the sampled feature.',
     name: 'One writer can sign different names. Select a signature to inspect its name target, probability, and loss.',
     writer: 'A writer may sign different names but keeps the same writer target. Select each signature to compare the predictions.',
-    local: 'Local OT compares Conv3 features (F₃) and uses ink from each original signature to weight the matches.',
+    local: 'Each training batch has 48 signatures × 2 views = 96 views. Ink sets the cell weights. Projecting and pooling Conv3 features (F₃) gives 64 values per cell for comparing strokes.',
     update: 'Select a loss to see how the weight changes its contribution to the total.',
     enrollment: 'Choose a reference and query, then inspect their pairwise match.',
     match: 'Change the reference or query. Select a cell on either signature to see its ink weight.',

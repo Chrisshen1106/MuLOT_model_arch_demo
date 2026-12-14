@@ -1,65 +1,50 @@
 <script setup>
 import { computed, ref, watchEffect } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
-  features: { type: Object, required: true },
-  mode: { type: String, required: true },
-  ranges: { type: Object, required: true },
-  src: String, label: String,
+  values: { type: Array, required: true },
+  peak: { type: Number, required: true },
+  cell: { type: Number, required: true },
 })
+const { t } = useI18n()
 const surface = ref()
-const previous = ref()
-const parent = computed(() => ({ head: 'conv3', tokens: 'head' })[props.mode])
+const height = 34, width = 51
 
-// Each descriptor occupies one grid cell. Lay out its 64 coordinates in row order.
-function paint(canvas, layer) {
-  const tokens = layer === 'tokens'
-  const width = tokens ? 64 : 51
-  const height = tokens ? 32 : 34
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  const pixels = ctx.createImageData(width, height)
-  const values = props.features[layer]
-  const low = [252, 249, 236]
-  const high = layer === 'conv3' ? [136, 54, 35] : [12, 83, 99]
-  const range = props.ranges[layer]
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const index = y * width + x
-      const value = tokens ? values[Math.floor(y / 8) * 8 + Math.floor(x / 8)][(y % 8) * 8 + x % 8] : values[index]
-      const end = value < 0 ? [176, 71, 26] : high
-      const strength = (Math.abs(value) / range) ** (tokens ? .7 : .9)
-      for (let c = 0; c < 3; c++) pixels.data[index * 4 + c] = low[c] + (end[c] - low[c]) * strength
-      pixels.data[index * 4 + 3] = 255
-    }
-  }
-  ctx.putImageData(pixels, 0, 0)
-}
-
+// Each pixel shows the RMS across Conv3 channels, with a shared scale for both views.
 watchEffect(() => {
-  if (surface.value) paint(surface.value, props.mode)
-  if (previous.value && parent.value) paint(previous.value, parent.value)
-}, { flush: 'post' })
+  if (!surface.value) return
+  const ctx = surface.value.getContext('2d')
+  const pixels = ctx.createImageData(width, height)
+  props.values.forEach((value, i) => {
+    const v = value / props.peak
+    pixels.data.set([252 - 116 * v, 249 - 195 * v, 236 - 201 * v, 255], i * 4)
+  })
+  ctx.putImageData(pixels, 0, 0)
+})
+
+// Show the corresponding adaptive pooling window in 34 × 51 spatial coordinates.
+function bounds(index, count, size) {
+  const start = Math.floor(index * size / count)
+  const end = Math.ceil((index + 1) * size / count)
+  return [start / size * 100 + '%', (end - start) / size * 100 + '%']
+}
+const region = computed(() => {
+  const [left, widthPct] = bounds(props.cell % 8, 8, width)
+  const [top, heightPct] = bounds(Math.floor(props.cell / 8), 4, height)
+  return { left, top, width: widthPct, height: heightPct }
+})
 </script>
 
 <template>
-  <div class="local-tile" role="img" :aria-label="label">
-    <canvas v-if="parent" ref="previous" />
-    <img v-else :src="src" alt="" />
-    <canvas ref="surface" class="revealed" />
+  <div class="conv3-tile">
+    <canvas ref="surface" :width="width" :height="height" role="img" :aria-label="t('featureEnergy')" />
+    <i :style="region" />
   </div>
 </template>
 
 <style scoped>
-.local-tile, .local-tile > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-.local-tile canvas { image-rendering: pixelated; }
-.in-motion .revealed { animation: expose-map 1.65s cubic-bezier(.32, 0, .24, 1) both; }
-.in-motion .local-tile::after {
-  content: ''; position: absolute; inset: 0 auto 0 0; width: 2px; background: #fff9da;
-  box-shadow: 0 0 7px #1c474e; animation: scan-edge 1.65s cubic-bezier(.32, 0, .24, 1) both;
-}
-.in-motion .revealed, .in-motion .local-tile::after { animation-play-state: var(--local-animation, running); }
-@keyframes expose-map { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@keyframes scan-edge { from { left: 0; } to { left: 100%; } }
+.conv3-tile { position: relative; width: 100%; aspect-ratio: 51/34; }
+canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; border-radius: 2px; }
+i { position: absolute; border: 2px solid var(--cell-color); box-shadow: 0 0 0 1px #fff, inset 0 0 0 1px #fff; }
 </style>

@@ -7,7 +7,6 @@ import HeatGrid from './HeatGrid.vue'
 import ClassifierProjection from './ClassifierProjection.vue'
 import FeatureUpdate from './FeatureUpdate.vue'
 import TransportLab from './TransportLab.vue'
-import localFeatures from '../assets/local-features.json'
 import FlowLink from './FlowLink.vue'
 import AffineStage from './AffineStage.vue'
 import CotupletStage from './CotupletStage.vue'
@@ -62,7 +61,6 @@ const transportSides = computed(() => {
   if (heldOutPairs.value) {
     return pair.value.signatures.map((signature, index) => ({
       ...signature,
-      features: localFeatures.capture === props.trace.capture ? localFeatures.signatures[signature.key] : undefined,
       src: props.images[signature.key],
       label: t(index === 0 ? 'detail.anchor' : localPair.value === 0 ? 'detail.sameName' : 'imitation'),
     }))
@@ -172,12 +170,14 @@ watch(() => props.progress, progress => {
   </div>
 
   <div v-else-if="stage === 'local'" class="visual stack">
-    <TransportLab :left="transportSides[0]" :right="transportSides[1]" :pair="pair" :spatial-weight="trace.solver?.spatialWeight" animate>
-      <div class="segmented" role="group" :aria-label="t(heldOutPairs ? 'detail.localHeading' : 'realLocal')">
+    <div class="control-line"><strong>{{ t(heldOutPairs ? 'detail.localHeading' : 'realLocal') }}</strong>
+      <div class="segmented">
         <button type="button" :aria-pressed="localPair === 0" @click="select('localPair', 0)">{{ t(heldOutPairs ? 'detail.sameName' : 'positive') }}</button>
         <button type="button" :aria-pressed="localPair === 1" @click="select('localPair', 1)">{{ t(heldOutPairs ? 'imitation' : 'negative') }}</button>
       </div>
-    </TransportLab>
+    </div>
+    <TransportLab :left="transportSides[0]" :right="transportSides[1]" :pair="pair" animate
+      :capture="trace.capture" :spatial-weight="trace.solver?.spatialWeight" />
     <p v-if="!heldOutPairs" class="quiet">{{ t('viewAverage') }}</p>
     <div v-if="!heldOutPairs" class="flow-summary"><ShieldCheck :size="20" /><strong>Local OT</strong>
       <code>{{ training.pairs.local_positive_pairs }} + {{ training.pairs.local_negative_pairs }} {{ t('realLocal') }}</code></div>

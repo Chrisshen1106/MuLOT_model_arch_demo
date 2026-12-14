@@ -1,88 +1,118 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { gridCellAtPointer } from '../grid-pointer'
+import { ArrowRight } from '@lucide/vue'
+import LocalFeatureTile from './LocalFeatureTile.vue'
+import recording from '../assets/local-features.json'
 import { fmt } from '../lesson'
 
 const props = defineProps({
-  left: { type: Object, required: true }, right: { type: Object, required: true },
-  source: Number, destination: Number, cost: Number, spatialWeight: Number, range: Number,
-  comparing: Boolean,
+  capture: String, left: Object, right: Object, source: Number, destination: Number,
+  cost: Number, spatialWeight: Number,
 })
+const emit = defineEmits(['select', 'select-destination'])
 const { t } = useI18n()
-const vectors = computed(() => [
-  { cell: props.source, values: props.left.features.tokens[props.source] },
-  { cell: props.destination, values: props.right.features.tokens[props.destination] },
-])
+const maps = computed(() => {
+  if (recording.capture !== props.capture) return null
+  const pair = [recording.signatures[props.left.key], recording.signatures[props.right.key]]
+  return pair.every(Boolean) ? pair : null
+})
+const peak = computed(() => Math.max(...maps.value[0].conv3, ...maps.value[1].conv3))
+const vectors = computed(() => [maps.value[0].tokens[props.source], maps.value[1].tokens[props.destination]])
 const cosine = computed(() => {
+  // The local head has already L2-normalized each 64-dimensional descriptor.
   const [a, b] = vectors.value
-  const dot = a.values.reduce((sum, v, i) => sum + v * b.values[i], 0)
+  const dot = a.reduce((sum, v, k) => sum + v * b[k], 0)
   return Math.max(-1, Math.min(1, dot))
 })
-// Grid centers span [-1,1] on each axis, as in components.grid_coordinates.
-const spatial = computed(() => {
+const position = computed(() => {
+  // Cell centers are normalized to [-1, 1] separately along each axis.
   const dx = (props.source % 8 - props.destination % 8) * 2 / 8
   const dy = (Math.floor(props.source / 8) - Math.floor(props.destination / 8)) * 2 / 4
-  return props.spatialWeight * (dx ** 2 + dy ** 2) / 2
+  return props.spatialWeight * (dx * dx + dy * dy) / 2
 })
+
+function moveCell(event, side) {
+  const cell = gridCellAtPointer(event)
+  if (cell >= 0) emit(side ? 'select-destination' : 'select', cell)
+}
 </script>
 
 <template>
-  <div class="local-match">
-    <div class="vector-block">
-      <div class="vector-heading">
-        <strong>{{ t('lab.flow.vector') }}</strong>
-        <span><i />{{ t('lab.flow.positive') }} <i />{{ t('lab.flow.negative') }}</span>
-      </div>
-      <div class="vector-pair">
-        <div v-for="({ cell, values }, index) in vectors" :key="index" class="vector-row">
-          <b>{{ index ? 'B' : 'A' }}{{ cell + 1 }}</b>
-          <svg viewBox="0 -20 384 40" preserveAspectRatio="none" role="img"
-            :aria-label="(index ? right : left).label + ' · ' + t('cell', { n: cell + 1 })">
-            <path d="M0 0H384" stroke="#c5cfc9" />
-            <rect v-for="(value, k) in values" :key="k" :x="k * 6" width="4.8"
-              :y="-Math.max(0, value) * 20 / range" :height="Math.abs(value) * 20 / range"
-              :fill="value < 0 ? '#b0471a' : '#0c5363'">
-              <title>{{ k + 1 }} · {{ fmt(value, 5) }}</title>
-            </rect>
-          </svg>
+  <section v-if="maps" class="feature-match">
+    <div class="feature-comparison">
+      <span />
+      <span>{{ t('lab.local.conv3') }}</span>
+      <span />
+      <span>{{ t('lab.local.pool') }}</span>
+      <span />
+      <span>{{ t('lab.local.vector') }}</span>
+      <template v-for="(cell, side) in [source, destination]" :key="side">
+        <b :class="'feature-' + side">{{ t(side ? 'lab.local.target' : 'lab.local.source') }} {{ cell + 1 }}</b>
+        <LocalFeatureTile :class="'feature-' + side" :values="maps[side].conv3" :peak="peak" :cell="cell" />
+        <ArrowRight :size="14" aria-hidden="true" />
+        <div class="pooled-map" :class="'feature-' + side" aria-hidden="true"
+          @pointerdown="moveCell($event, side)" @pointermove="moveCell($event, side)">
+          <i v-for="n in 32" :key="n" :class="{ active: n === cell + 1 }" />
         </div>
-        <span v-if="comparing" class="dimension-scan" />
-      </div>
+        <ArrowRight :size="14" aria-hidden="true" />
+        <svg class="local-vector" :class="'feature-' + side" viewBox="0 -50 256 100" preserveAspectRatio="none"
+          role="img" :aria-label="t('cell', { n: cell + 1 }) + ' · ' + t('lab.local.dims')">
+          <path d="M0 0H256" stroke="#a0aca7" stroke-width="2" />
+          <rect v-for="(value, k) in vectors[side]" :key="k" :x="k * 4" width="3"
+            :y="-Math.max(0, value) * 100" :height="Math.abs(value) * 100">
+            <title>{{ t('lab.coordinate', { n: k + 1 }) }} · {{ fmt(value, 5) }}</title>
+          </rect>
+        </svg>
+      </template>
+      <span />
+      <code :title="t('lab.local.size')">34 × 51 × 384</code>
+      <span />
+      <code :title="t('lab.local.size')">4 × 8 × 64</code>
+      <span />
+      <code>{{ t('lab.local.dims') }}</code>
     </div>
-    <dl class="match-breakdown">
-      <div><dt>{{ t('lab.flow.cosine') }}</dt><dd>{{ fmt(cosine, 5) }}</dd></div>
-      <div><dt>{{ t('lab.flow.spatial') }}</dt><dd>{{ fmt(spatial, 5) }}</dd></div>
-      <div><dt>{{ t('matchCost') }} C<sub>{{ source + 1 }},{{ destination + 1 }}</sub></dt><dd>{{ fmt(cost, 5) }}</dd></div>
-      <div class="cost-sum">1 − {{ fmt(cosine, 5) }} + {{ fmt(spatial, 5) }} ≈ {{ fmt(cost, 5) }}</div>
-    </dl>
-  </div>
+    <div class="cost-breakdown">
+      <div><span>{{ t('lab.local.feature') }} (1 − {{ t('lab.local.cosine') }})</span>
+        <strong>1 − {{ fmt(cosine, 5) }}</strong></div>
+      <b>+</b>
+      <div><span>{{ t('lab.local.position') }}</span><strong>{{ fmt(position, 5) }}</strong></div>
+      <b>≈</b>
+      <div><span>{{ t('lab.local.total') }} C</span><strong>{{ fmt(cost, 5) }}</strong></div>
+    </div>
+  </section>
 </template>
 
 <style scoped>
-.local-match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(292px, .63fr); gap: 13px; padding: 10px 13px;
-  border: 1px solid #d8e0dc; border-radius: 8px; background: #fffef9; font-size: .85rem; }
-.vector-block { display: grid; align-content: space-between; gap: 6px; }
-.vector-heading, .match-breakdown div { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
-.vector-heading span { font-size: .76rem; color: var(--muted); }
-.vector-heading i { display: inline-block; width: 9px; height: 9px; margin: 0 4px 0 8px; background: #0c5363; }
-.vector-heading i + i { background: #b0471a; }
-.vector-pair { --label: 36px; position: relative; display: grid; gap: 5px; }
-.vector-row { display: grid; grid-template-columns: var(--label) minmax(0,1fr); align-items: center; }
-.vector-row b { font: 650 .78rem var(--mono); color: #944325; }
-.vector-row + .vector-row b { color: #176582; }
-.vector-row svg { width: 100%; height: 34px; }
-.dimension-scan { position: absolute; inset: 0 0 0 var(--label); pointer-events: none; overflow: hidden; }
-.dimension-scan::after { content: ''; display: block; height: 100%; width: calc(100% / 64); background: #e1ab443b;
-  border-inline: 1px solid #ad731d; animation: compare 3.2s steps(63) forwards; animation-play-state: var(--local-animation, running); }
-@keyframes compare { to { transform: translateX(6300%); } }
-.match-breakdown { border-left: 1px solid var(--line); padding-left: 13px; color: #41504d; }
-.match-breakdown dd { margin: 0; font: 600 .85rem var(--mono); }
-.match-breakdown div:nth-child(3) { color: #153d48; font-weight: bold; }
-.match-breakdown .cost-sum { margin-top: 3px; padding-top: 6px; border-top: 1px solid var(--line);
-  justify-content: center; font: .77rem var(--mono); color: #295362; }
-@media (max-width: 760px) {
-  .local-match { grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 8px; }
-  .match-breakdown { border: none; padding: 0; }
-  .match-breakdown .cost-sum { font-size: clamp(.66rem, 3vw, .77rem); }
+.feature-match { min-width: 0; display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 9px; }
+.feature-comparison { display: grid; grid-template-columns: auto minmax(0,1fr) 16px minmax(0,.95fr) 16px minmax(0,1.85fr);
+  gap: 6px; justify-items: center; align-items: center; color: #52665d; font-size: .78rem; text-align: center; line-height: 1.3; }
+.feature-0 { --cell-color: #a0472f; }
+.feature-1 { --cell-color: #196781; }
+.feature-comparison b { color: var(--cell-color); }
+.pooled-map { cursor: crosshair; touch-action: none; user-select: none; width: 100%; aspect-ratio: 1.65; display: grid; grid-template-columns: repeat(8,1fr); grid-template-rows: repeat(4,1fr); gap: 1px;
+  background: #c0cec5; border: 1px solid #c0cec5; }
+.pooled-map i { background: #f6f8f3; }
+.pooled-map .active { background: var(--cell-color); }
+.local-vector { width: 100%; height: 52px; fill: var(--cell-color); }
+.feature-comparison code { color: #273e34; font-size: .74rem; font-weight: 650; white-space: nowrap; }
+.cost-breakdown { display: grid; grid-template-columns: 1.8fr auto 1fr auto 1fr; gap: 5px; align-items: center;
+  text-align: center; padding: 7px 6px; background: #edf3eb; color: #28513b; border-radius: 5px; font-size: .78rem; }
+.cost-breakdown > div { display: grid; align-content: space-between; height: 100%; }
+.cost-breakdown strong { display: block; font: 650 .88rem var(--mono); white-space: nowrap; }
+.cost-breakdown b { align-self: end; font-size: .91rem; line-height: 1.1; }
+@media (max-width: 900px) {
+  .feature-comparison { font-size: .72rem; grid-template-columns: 35px 1fr 12px 1fr 12px 1.5fr; gap: 4px; }
+  .feature-comparison code { font-size: .68rem; word-spacing: -.12em; }
+  .local-vector { height: 38px; }
+  .cost-breakdown { font-size: .73rem; gap: 3px; }
+  .cost-breakdown strong { font-size: .77rem; }
+}
+@media (max-width: 390px), (min-width: 571px) and (max-width: 750px) {
+  .feature-comparison { grid-template-columns: 31px 1fr 10px 1fr 10px 1.3fr; gap: 3px; font-size: .69rem; }
+  .feature-comparison code { font-size: .65rem; word-spacing: -.23em; }
+  .cost-breakdown { font-size: .7rem; padding-inline: 2px; grid-template-columns: 1.5fr auto 1fr auto 1fr; }
+  .cost-breakdown strong { font-size: .7rem; }
 }
 </style>

@@ -1,16 +1,15 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { gridCellAtPointer } from '../grid-pointer'
 import HeatGrid from './HeatGrid.vue'
-import LocalFeatureTile from './LocalFeatureTile.vue'
 import SignatureTile from './SignatureTile.vue'
 
 const props = defineProps({
   left: { type: Object, required: true }, right: { type: Object, required: true },
   plan: { type: Array, required: true }, mode: { type: String, default: 'image' },
   source: { type: Number, default: -1 }, destination: { type: Number, default: -1 },
-  highlightSource: Number, highlightDest: Number,
-  linkMode: { type: String, default: 'plan' }, ranges: Object,
+  highlightSource: Number, highlightDest: Number, inspect: Boolean,
   interactive: Boolean, hero: Boolean, zoom: Boolean, continuous: Boolean, paused: Boolean,
 })
 const emit = defineEmits(['select', 'select-destination'])
@@ -24,9 +23,6 @@ let observer
 let layout
 
 const visibleLinks = computed(() => {
-  if (props.linkMode === 'none') return []
-  // A cost compares a single pair of vectors before any transport has taken place.
-  if (props.linkMode === 'cost') return [{ i: props.highlightSource * 32 + props.highlightDest, mass: 1 }]
   if (props.source >= 0 && props.destination >= 0) {
     const j = props.source * 32 + props.destination
     return [{ i: j, mass: props.plan[j] }]
@@ -74,8 +70,6 @@ function draw(progress = null) {
   context.clearRect(0, 0, layout.width, layout.height)
   const links = visibleLinks.value
   const peak = Math.max(0.00001, ...links.map(link => link.mass))
-  const comparing = props.linkMode === 'cost'
-  context.setLineDash(comparing ? [1, 6] : [])
   context.lineCap = 'round'
   for (const { i, mass } of [...links].reverse()) {
     const sourceCell = Math.floor(i / 32)
@@ -90,8 +84,8 @@ function draw(progress = null) {
     context.beginPath()
     context.moveTo(x1, y1)
     context.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2)
-    context.strokeStyle = comparing ? '#23586d' : props.hero ? 'rgba(172, 224, 105, .72)' : 'rgba(55, 131, 86, .70)'
-    context.lineWidth = comparing ? 2.5 : 1 + 3.2 * relative
+    context.strokeStyle = props.hero ? 'rgba(172, 224, 105, .72)' : 'rgba(55, 131, 86, .70)'
+    context.lineWidth = 1 + 3.2 * relative
     context.stroke()
     for (const [x, y] of [[x1, y1], [x2, y2]]) {
       context.beginPath()
@@ -114,7 +108,7 @@ function draw(progress = null) {
 function replayLinks() {
   cancelAnimationFrame(animation)
   animation = undefined
-  if (props.linkMode === 'none' || props.paused || (reducedMotion.matches && !props.continuous)) {
+  if (props.paused || (reducedMotion.matches && !props.continuous)) {
     draw()
     return
   }
@@ -138,6 +132,12 @@ function select(side, cell) {
   emit(side === 0 ? 'select' : 'select-destination', cell)
 }
 
+function pickCell(event, side) {
+  if (!props.inspect) return
+  const cell = gridCellAtPointer(event)
+  if (cell >= 0) select(side, cell)
+}
+
 function keyboard(event, cell, side) {
   const offsets = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 }
   if (offsets[event.key] === undefined) return
@@ -154,10 +154,10 @@ onMounted(() => {
   container.querySelectorAll('.pair-tile').forEach(tile => observer.observe(tile))
   fitCanvas()
 })
-watch(() => [props.plan, props.source, props.destination, props.highlightSource, props.highlightDest, props.zoom], () => {
+watch(() => [props.plan, props.source, props.destination, props.zoom], () => {
   if (!props.continuous || animation === undefined) replayLinks()
 })
-watch(() => [props.continuous, props.paused, props.linkMode], replayLinks)
+watch(() => [props.continuous, props.paused], replayLinks)
 onUnmounted(() => {
   observer.disconnect()
   cancelAnimationFrame(animation)
@@ -165,33 +165,32 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="trace-pair" :class="{ 'hero-pair': hero, 'zoom-pair': zoom }">
+  <div class="trace-pair" :class="{ 'hero-pair': hero, 'zoom-pair': zoom, 'inspect-pair': inspect }">
     <div v-for="(side, index) in sides" :key="index" class="pair-side" :class="'side-' + index">
-      <span class="pair-label">
-        <template v-if="ranges">
-          <span class="pair-origin">
-            <img :src="side.src" alt="" />
-            <i :style="{ left: (highlighted[index] % 8) * 12.5 + '%', top: Math.floor(highlighted[index] / 8) * 25 + '%' }" />
-          </span>
-          <b>{{ index ? 'B' : 'A' }}{{ highlighted[index] + 1 }}</b>
-        </template>
-        {{ side.label }}
-      </span>
+      <span class="pair-label">{{ side.label }}</span>
       <div class="pair-tile">
-        <LocalFeatureTile v-if="ranges && ['conv3', 'head', 'tokens'].includes(mode)"
-          :key="side.key + mode" :features="side.features" :mode="mode" :ranges="ranges" :src="side.src" :label="side.label + ' · ' + t('lab.flow.' + mode)" />
-        <SignatureTile v-else-if="mode === 'image'" :src="side.src" :ink="side.ink" :label="side.label" />
+        <SignatureTile v-if="mode === 'image'" :src="side.src" :ink="side.ink" :label="side.label" />
         <HeatGrid v-else :values="mode === 'mass' ? side.mass : side.ink" :label="side.label + ' ' + t(mode)" />
-        <div v-if="interactive" class="pair-select" :class="'pair-grid-' + index">
+        <div v-if="interactive" class="pair-select" :class="'pair-grid-' + index"
+          @pointerdown="pickCell($event, index)" @pointermove="pickCell($event, index)">
           <button v-for="cell in 32" :key="cell" type="button" :tabindex="cell - 1 === Math.max(highlighted[index], 0) ? 0 : -1"
             :class="{ 'cell-active': highlighted[index] === cell - 1 }"
             :aria-label="side.label + ' · ' + t('cell', { n: cell })" :aria-pressed="highlighted[index] === cell - 1"
-            :title="t('cell', { n: cell }) + ' · ' + t('mass') + ' ' + (side.mass[cell - 1] * 100).toFixed(2) + '%'"
-            @click="select(index, cell - 1)" @keydown="keyboard($event, cell - 1, index)" />
+            :title="t('cell', { n: cell }) + ' · ' + t('mass') + ' ' + (side.mass[cell - 1] * 100).toFixed(side.mass[cell - 1] < .0001 ? 3 : 2) + '%'"
+            @click="select(index, cell - 1)" @keydown="keyboard($event, cell - 1, index)">
+            <span v-if="inspect && mode === 'mass'" class="cell-percent">{{ side.mass[cell - 1] < .001 ? '<0.1' : (side.mass[cell - 1] * 100).toFixed(1) }}</span>
+          </button>
         </div>
       </div>
     </div>
     <canvas ref="canvas" class="pair-links" aria-hidden="true" />
-    <span v-if="linkMode !== 'none'" class="pair-symbol" aria-hidden="true">↔</span>
+    <span class="pair-symbol" aria-hidden="true">↔</span>
   </div>
 </template>
+
+<style scoped>
+.inspect-pair .pair-select { touch-action: none; user-select: none; }
+.cell-percent { position: absolute; z-index: 3; bottom: 1px; left: 0; right: 0; font: 600 clamp(.55rem, 1vw, .69rem) var(--mono);
+  color: #172e28; background: #ffffffe0; line-height: 1.25; pointer-events: none; }
+.inspect-pair .pair-select button { position: relative; }
+</style>
