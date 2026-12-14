@@ -65,7 +65,10 @@ export const formulas = {
     tex`\mu_c\leftarrow0.9\mu_c+0.1\,\operatorname{mean}_c(\bar e),\quad q_c\leftarrow0.9q_c+0.1\,\operatorname{mean}_c(\bar e^2)`,
     tex`z_c=\mu_c+0.15\sqrt{[q_c-\mu_c^2]_+}\odot\operatorname{clip}(\xi,-2,2),\qquad \xi\sim\mathcal N(0,I)`,
   ],
-  local: [...transport,
+  local: [
+    tex`F_3\in\mathbb R^{384\times34\times51},\qquad H=\operatorname{LocalHead}(F_3)\in\mathbb R^{64\times34\times51}`,
+    tex`\hat f=\operatorname{L2Norm}_{64}\!\left(\operatorname{Flatten}_{HW}(\operatorname{AAP}_{4\times8}(H))^{\mathsf T}\right)\in\mathbb R^{32\times64}`,
+    ...transport,
     tex`L_\ell=\tfrac12\left(\operatorname{mean}_{\mathcal P}[d_\ell-0.2]_+^2+\operatorname{mean}_{\mathcal N_4}[0.8-d_\ell]_+^2\right)`],
   update: [
     tex`L=L_{\rm co}+0.10(L_{\rm name}+L_{\rm writer})+0.02L_{\rm VIC}+w_\ell(e)L_\ell`,

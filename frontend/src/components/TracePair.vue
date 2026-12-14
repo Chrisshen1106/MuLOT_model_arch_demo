@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import HeatGrid from './HeatGrid.vue'
+import LocalFeatureTile from './LocalFeatureTile.vue'
 import SignatureTile from './SignatureTile.vue'
 
 const props = defineProps({
@@ -9,6 +10,7 @@ const props = defineProps({
   plan: { type: Array, required: true }, mode: { type: String, default: 'image' },
   source: { type: Number, default: -1 }, destination: { type: Number, default: -1 },
   highlightSource: Number, highlightDest: Number,
+  linkMode: { type: String, default: 'plan' }, ranges: Object,
   interactive: Boolean, hero: Boolean, zoom: Boolean, continuous: Boolean, paused: Boolean,
 })
 const emit = defineEmits(['select', 'select-destination'])
@@ -22,6 +24,9 @@ let observer
 let layout
 
 const visibleLinks = computed(() => {
+  if (props.linkMode === 'none') return []
+  // A cost compares a single pair of vectors before any transport has taken place.
+  if (props.linkMode === 'cost') return [{ i: props.highlightSource * 32 + props.highlightDest, mass: 1 }]
   if (props.source >= 0 && props.destination >= 0) {
     const j = props.source * 32 + props.destination
     return [{ i: j, mass: props.plan[j] }]
@@ -69,6 +74,8 @@ function draw(progress = null) {
   context.clearRect(0, 0, layout.width, layout.height)
   const links = visibleLinks.value
   const peak = Math.max(0.00001, ...links.map(link => link.mass))
+  const comparing = props.linkMode === 'cost'
+  context.setLineDash(comparing ? [1, 6] : [])
   context.lineCap = 'round'
   for (const { i, mass } of [...links].reverse()) {
     const sourceCell = Math.floor(i / 32)
@@ -83,8 +90,8 @@ function draw(progress = null) {
     context.beginPath()
     context.moveTo(x1, y1)
     context.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2)
-    context.strokeStyle = props.hero ? 'rgba(172, 224, 105, .72)' : 'rgba(55, 131, 86, .70)'
-    context.lineWidth = 1 + 3.2 * relative
+    context.strokeStyle = comparing ? '#23586d' : props.hero ? 'rgba(172, 224, 105, .72)' : 'rgba(55, 131, 86, .70)'
+    context.lineWidth = comparing ? 2.5 : 1 + 3.2 * relative
     context.stroke()
     for (const [x, y] of [[x1, y1], [x2, y2]]) {
       context.beginPath()
@@ -107,7 +114,7 @@ function draw(progress = null) {
 function replayLinks() {
   cancelAnimationFrame(animation)
   animation = undefined
-  if (props.paused || (reducedMotion.matches && !props.continuous)) {
+  if (props.linkMode === 'none' || props.paused || (reducedMotion.matches && !props.continuous)) {
     draw()
     return
   }
@@ -147,10 +154,10 @@ onMounted(() => {
   container.querySelectorAll('.pair-tile').forEach(tile => observer.observe(tile))
   fitCanvas()
 })
-watch(() => [props.plan, props.source, props.destination, props.zoom], () => {
+watch(() => [props.plan, props.source, props.destination, props.highlightSource, props.highlightDest, props.zoom], () => {
   if (!props.continuous || animation === undefined) replayLinks()
 })
-watch(() => [props.continuous, props.paused], replayLinks)
+watch(() => [props.continuous, props.paused, props.linkMode], replayLinks)
 onUnmounted(() => {
   observer.disconnect()
   cancelAnimationFrame(animation)
@@ -160,9 +167,20 @@ onUnmounted(() => {
 <template>
   <div class="trace-pair" :class="{ 'hero-pair': hero, 'zoom-pair': zoom }">
     <div v-for="(side, index) in sides" :key="index" class="pair-side" :class="'side-' + index">
-      <span class="pair-label">{{ side.label }}</span>
+      <span class="pair-label">
+        <template v-if="ranges">
+          <span class="pair-origin">
+            <img :src="side.src" alt="" />
+            <i :style="{ left: (highlighted[index] % 8) * 12.5 + '%', top: Math.floor(highlighted[index] / 8) * 25 + '%' }" />
+          </span>
+          <b>{{ index ? 'B' : 'A' }}{{ highlighted[index] + 1 }}</b>
+        </template>
+        {{ side.label }}
+      </span>
       <div class="pair-tile">
-        <SignatureTile v-if="mode === 'image'" :src="side.src" :ink="side.ink" :label="side.label" />
+        <LocalFeatureTile v-if="ranges && ['conv3', 'head', 'tokens'].includes(mode)"
+          :key="side.key + mode" :features="side.features" :mode="mode" :ranges="ranges" :src="side.src" :label="side.label + ' · ' + t('lab.flow.' + mode)" />
+        <SignatureTile v-else-if="mode === 'image'" :src="side.src" :ink="side.ink" :label="side.label" />
         <HeatGrid v-else :values="mode === 'mass' ? side.mass : side.ink" :label="side.label + ' ' + t(mode)" />
         <div v-if="interactive" class="pair-select" :class="'pair-grid-' + index">
           <button v-for="cell in 32" :key="cell" type="button" :tabindex="cell - 1 === Math.max(highlighted[index], 0) ? 0 : -1"
@@ -174,6 +192,6 @@ onUnmounted(() => {
       </div>
     </div>
     <canvas ref="canvas" class="pair-links" aria-hidden="true" />
-    <span class="pair-symbol" aria-hidden="true">↔</span>
+    <span v-if="linkMode !== 'none'" class="pair-symbol" aria-hidden="true">↔</span>
   </div>
 </template>

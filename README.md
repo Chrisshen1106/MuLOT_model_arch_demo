@@ -1,6 +1,6 @@
 # MuLOT Studio
 
-首頁以作者版論文 Fig. 1 為入口。點選方塊可查看 HanSig 的真跡、仿簽與書寫者切分，對照仿射視圖，或用五個實測投影維度探索 VICReg。變異頁取訓練批次中三位書寫者的三個不同姓名，分別顯示三張示例的標準差與整批 48 張的變異損失。一致性與共變異頁使用三張同名真跡。Local OT 的外框涵蓋墨跡權重、格點配對和局部距離。
+首頁以作者版論文 Fig. 1 為入口。點選方塊可查看 HanSig 的真跡、仿簽與書寫者切分，對照仿射視圖，或用五個實測投影維度探索 VICReg。變異頁取訓練批次中三位書寫者的三個不同姓名，分別顯示三張示例的標準差與整批 48 張的變異損失。一致性與共變異頁使用三張同名真跡。點選 Local OT 可逐步查看 Conv3 特徵如何轉成局部描述子，以及墨跡權重如何參與配對。
 
 ## 下載並啟動前端
 
@@ -56,6 +56,18 @@ npm run dev -- --port 5173 --strictPort
 本機與 GitHub Pages 共用 `data/local/signatures/index.json` 及同目錄的 165 張 HanSig PNG，包含 48 張批次簽名、96 張仿射視圖、9 張示範圖片、10 張參考簽名和 2 張查詢簽名。建置會核對清單、紀錄編號與圖片尺寸，將對應檔案輸出到 `frontend/dist/signatures/`。缺少檔案或紀錄不符時會中止建置。舊的 `data/signatures/*.webp` 合成圖不再載入。
 
 若重新錄製，從專案根目錄執行 `python3 scripts/prepare_local_signatures.py`，可由 `frontend/.local/hansig-images.json` 匯出展示所需的 PNG 和清單。原始資料包、掃描圖和其他本機資料仍由 Git 忽略。
+
+### Local OT 配對動畫
+
+點選 Fig. 1 的 Local OT 分支或右側的 Local OT 方塊，切換同名真跡與熟練仿簽。兩張簽名都從 Conv3 取出 F₃，經局部投影、4 × 8 自適應平均池化與 L2 正規化，得到每張 32 個 64 維描述子。特徵圖以各位置的通道均方根顯示。配對時，動畫固定 A 的一格，逐一比較 B 的 32 格，展示成本矩陣的一列。Sinkhorn 使用全部 1,024 個成本與由原圖算出的墨跡權重。
+
+點步驟或格子可暫停，按播放可繼續。配對頁的兩排長條使用全部 64 維，可對照餘弦相似度與位置成本。第 5 步可切換顯示特徵圖、描述子、原圖或墨跡分布。
+
+重新錄製並匯出 PNG 後，在專案根目錄執行下列指令更新 `frontend/src/assets/local-features.json`。使用和原紀錄相同的裝置與 epoch 70 EMA 權重，以相同順序載入十張參考和兩張查詢。腳本會先核對已錄製的描述子維度、墨跡權重與兩組完整成本矩陣，僅匯出示範用的三張簽名特徵。若紀錄編號不符，前端保留原圖與傳輸檢視。
+
+```sh
+/home/chrisshen8/Thesis/.venv/bin/python scripts/record_local_features.py --thesis /home/chrisshen8/Thesis
+```
 
 ### 卷積掃描
 
